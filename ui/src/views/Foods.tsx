@@ -4,6 +4,7 @@ import { resolveCode } from '../components/codes';
 import { FoodForm } from '../components/FoodForm';
 import { Modal } from '../components/Modal';
 import { Scanner } from '../components/Scanner';
+import { Plus, Scan } from '../components/icons';
 import { basisLabel, errorText, grams, kcal } from '../util';
 
 type Editing = { initial: Partial<Food>; note?: string } | null;
@@ -54,13 +55,16 @@ export function Foods() {
   return (
     <div class="foods">
       <div class="page-head">
-        <h1>My foods</h1>
+        <div>
+          <p class="eyebrow">{foods ? `${foods.length} ${foods.length === 1 ? 'food' : 'foods'}` : '\u00a0'}</p>
+          <h1>Foods</h1>
+        </div>
         <div class="row">
-          <button class="btn" onClick={() => setScanning(true)}>
-            Scan code
+          <button class="pill" onClick={() => setScanning(true)}>
+            <Scan /> Scan
           </button>
-          <button class="btn primary" onClick={() => setEditing({ initial: {} })}>
-            + New food
+          <button class="pill light" onClick={() => setEditing({ initial: {} })}>
+            <Plus /> New food
           </button>
         </div>
       </div>
@@ -68,20 +72,20 @@ export function Foods() {
       {error && <p class="error">{error}</p>}
 
       {foods && foods.length === 0 && (
-        <div class="card empty">
+        <div class="tile empty">
           <p>No foods yet. Add the things you eat often, with calories and macros from the label, or scan a barcode to fill them in.</p>
         </div>
       )}
       {shown.length > 0 && (
-        <div class="card table-card">
+        <div class="tile list-tile">
           <table class="table">
             <thead>
               <tr>
                 <th>Food</th>
                 <th class="num">kcal</th>
-                <th class="num protein-text">P</th>
-                <th class="num carbs-text">C</th>
-                <th class="num fat-text">F</th>
+                <th class="num">Protein</th>
+                <th class="num">Carbs</th>
+                <th class="num">Fat</th>
                 <th>Per</th>
               </tr>
             </thead>
@@ -93,10 +97,10 @@ export function Foods() {
                     {f.brand && <small class="muted"> · {f.brand}</small>}
                     {f.barcode && <small class="code">{f.barcode}</small>}
                   </td>
-                  <td class="num">{kcal(f.kcal)}</td>
-                  <td class="num">{grams(f.protein)}</td>
-                  <td class="num">{grams(f.carbs)}</td>
-                  <td class="num">{grams(f.fat)}</td>
+                  <td class="num strong">{kcal(f.kcal)}</td>
+                  <td class="num"><span class="chip protein">{grams(f.protein)}</span></td>
+                  <td class="num"><span class="chip carbs">{grams(f.carbs)}</span></td>
+                  <td class="num"><span class="chip fat">{grams(f.fat)}</span></td>
                   <td class="muted">{basisLabel(f).replace(/^per /, '')}</td>
                 </tr>
               ))}
@@ -123,7 +127,7 @@ export function Foods() {
           />
           {editing.initial.id && (
             <div class="row start">
-              <button class="btn danger ghost" onClick={() => remove(editing.initial as Food)}>
+              <button class="pill danger" onClick={() => remove(editing.initial as Food)}>
                 Delete food
               </button>
             </div>

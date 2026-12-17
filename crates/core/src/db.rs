@@ -45,10 +45,19 @@ CREATE INDEX entries_date ON entries(date);
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ";
 
+/// v2: every entry gets a stable id and a last-changed time, so a future sync (Apple Health,
+/// another device) can match entries up instead of duplicating them.
+const SCHEMA_V2: &str = "
+ALTER TABLE entries ADD COLUMN uid TEXT;
+ALTER TABLE entries ADD COLUMN updated_at TEXT;
+UPDATE entries SET uid = lower(hex(randomblob(16))), updated_at = created_at;
+CREATE UNIQUE INDEX entries_uid ON entries(uid);
+";
+
 const FOOD_COLS: &str =
     "id, name, brand, barcode, basis, serving_g, serving_label, kcal, protein, carbs, fat, source";
 const ENTRY_COLS: &str =
-    "id, date, meal, food_id, food_name, quantity, unit, kcal, protein, carbs, fat";
+    "id, date, meal, food_id, food_name, quantity, unit, kcal, protein, carbs, fat, uid, updated_at";
 
 fn food_row(r: &Row) -> rusqlite::Result<Food> {
     Ok(Food {
@@ -84,6 +93,8 @@ fn entry_row(r: &Row) -> rusqlite::Result<Entry> {
             carbs: r.get(9)?,
             fat: r.get(10)?,
         },
+        uid: r.get(11)?,
+        updated_at: r.get(12)?,
     })
 }
 
@@ -121,6 +132,11 @@ impl Db {
         if version < 1 {
             conn.execute_batch(&format!(
                 "BEGIN; {SCHEMA_V1} PRAGMA user_version = 1; COMMIT;"
+            ))?;
+        }
+        if version < 2 {
+            conn.execute_batch(&format!(
+                "BEGIN; {SCHEMA_V2} PRAGMA user_version = 2; COMMIT;"
             ))?;
         }
         Ok(Db {
@@ -245,8 +261,9 @@ impl Db {
         let id = {
             let c = self.conn();
             c.execute(
-                "INSERT INTO entries (date, meal, food_id, food_name, quantity, unit, kcal, protein, carbs, fat)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+                "INSERT INTO entries (date, meal, food_id, food_name, quantity, unit, kcal, protein, carbs, fat,
+                 uid, updated_at)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10, lower(hex(randomblob(16))), datetime('now'))",
                 params![
                     date,
                     meal.as_str(),
@@ -287,7 +304,8 @@ impl Db {
             None => bail!("The food for this entry no longer exists, so its unit can't change"),
         };
         self.conn().execute(
-            "UPDATE entries SET meal=?1, quantity=?2, unit=?3, kcal=?4, protein=?5, carbs=?6, fat=?7 WHERE id=?8",
+            "UPDATE entries SET meal=?1, quantity=?2, unit=?3, kcal=?4, protein=?5, carbs=?6, fat=?7,
+             updated_at=datetime('now') WHERE id=?8",
             params![meal.as_str(), quantity, unit.as_str(), m.kcal, m.protein, m.carbs, m.fat, id],
         )?;
         self.get_entry(id)
@@ -409,6 +427,8 @@ mod tests {
             .unwrap();
         let day = db.day("2026-12-17").unwrap();
         assert_eq!(day.entries.len(), 2);
+        assert_eq!(day.entries[0].uid.len(), 32);
+        assert_ne!(day.entries[0].uid, day.entries[1].uid);
         assert!((day.totals.kcal - 380.0 * 0.9).abs() < 1e-9);
         let h = db.history("2026-12-01", "2026-12-31").unwrap();
         assert_eq!(h.len(), 1);

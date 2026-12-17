@@ -31,6 +31,9 @@ export interface Entry extends Macros {
   food_name: string;
   quantity: number;
   unit: Unit;
+  /** Stable id for syncing (e.g. Apple Health). */
+  uid: string;
+  updated_at: string;
 }
 
 export interface Day {

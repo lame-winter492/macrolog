@@ -1,7 +1,9 @@
-import { render } from 'preact';
+import { render, type JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { api, type Info } from './api';
+import '@fontsource-variable/inter';
 import './styles.css';
+import { FoodsIcon, GoalsIcon, HistoryIcon, LogIcon } from './components/icons';
 import { today } from './util';
 import { Foods } from './views/Foods';
 import { Goals } from './views/Goals';
@@ -9,11 +11,11 @@ import { History } from './views/History';
 import { Today } from './views/Today';
 
 type Tab = 'today' | 'foods' | 'history' | 'goals';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Log' },
-  { id: 'foods', label: 'Foods' },
-  { id: 'history', label: 'History' },
-  { id: 'goals', label: 'Goals' },
+const TABS: { id: Tab; label: string; icon: () => JSX.Element }[] = [
+  { id: 'today', label: 'Log', icon: () => <LogIcon /> },
+  { id: 'foods', label: 'Foods', icon: () => <FoodsIcon /> },
+  { id: 'history', label: 'History', icon: () => <HistoryIcon /> },
+  { id: 'goals', label: 'Goals', icon: () => <GoalsIcon /> },
 ];
 
 function App() {
@@ -38,7 +40,8 @@ function App() {
         <nav class="tabs">
           {TABS.map((t) => (
             <button class={tab === t.id ? 'tab on' : 'tab'} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-              {t.label}
+              {t.icon()}
+              <span>{t.label}</span>
             </button>
           ))}
         </nav>

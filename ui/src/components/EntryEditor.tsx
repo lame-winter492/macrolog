@@ -51,7 +51,7 @@ export function EntryEditor(props: { entry: Entry; onClose: () => void; onChange
           initial={{ quantity: e.quantity, unit: e.unit }}
           submitLabel="Save"
           extra={
-            <button type="button" class="btn danger ghost" onClick={remove}>
+            <button type="button" class="pill danger" onClick={remove}>
               Remove
             </button>
           }

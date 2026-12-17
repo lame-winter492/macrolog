@@ -107,16 +107,16 @@ export function Scanner(props: { onCode: (code: string) => void; onCancel: () =>
           value={typed}
           onInput={(e) => setTyped(e.currentTarget.value)}
         />
-        <button class="btn" type="submit" disabled={!typed.trim()}>
+        <button class="pill" type="submit" disabled={!typed.trim()}>
           Use code
         </button>
       </form>
       <div class="row between">
-        <label class="btn ghost file-btn">
+        <label class="pill file-btn">
           From a photo…
           <input type="file" accept="image/*" onChange={(e) => fromPhoto(e.currentTarget.files?.[0])} />
         </label>
-        <button class="btn ghost" type="button" onClick={props.onCancel}>
+        <button class="pill ghost" type="button" onClick={props.onCancel}>
           Cancel
         </button>
       </div>

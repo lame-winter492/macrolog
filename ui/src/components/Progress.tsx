@@ -1,72 +1,102 @@
 import type { Macros } from '../api';
-import { grams, kcal, MACROS } from '../util';
+import { grams, kcal } from '../util';
+import { Chevron, Flame } from './icons';
 
-function Ring(props: { value: number; goal: number }) {
-  const r = 52;
-  const len = 2 * Math.PI * r;
-  const frac = props.goal > 0 ? Math.min(props.value / props.goal, 1) : 0;
-  const over = props.goal > 0 && props.value > props.goal;
+/** Warm gradient bar with the remaining amount written in the empty part of the track. */
+export function CaloriesTile(props: { totals: Macros; goals: Macros; onLog: () => void }) {
+  const { totals: t, goals: g } = props;
+  const left = g.kcal - t.kcal;
+  const frac = g.kcal > 0 ? Math.min(t.kcal / g.kcal, 1) : 0;
+  const over = g.kcal > 0 && t.kcal > g.kcal * 1.02;
+  const status =
+    t.kcal === 0 ? 'Nothing logged yet' : over ? `${kcal(-left)} kcal over goal` : left < g.kcal * 0.05 ? 'Right on target' : `${Math.round(frac * 100)}% of daily goal`;
+
   return (
-    <svg class="ring" viewBox="0 0 128 128" aria-hidden="true">
-      <circle cx="64" cy="64" r={r} class="ring-track" />
-      <circle
-        cx="64"
-        cy="64"
-        r={r}
-        class={over ? 'ring-fill over' : 'ring-fill'}
-        stroke-dasharray={`${len * frac} ${len}`}
-        transform="rotate(-90 64 64)"
-      />
-    </svg>
+    <section class="tile hero">
+      <header class="tile-head">
+        <span class="badge cal">
+          <Flame size={18} />
+        </span>
+        <div class="grow">
+          <h2>Calories</h2>
+          <p class="sub">{status}</p>
+        </div>
+        <button class="pill light" onClick={props.onLog}>
+          Log meal <Chevron />
+        </button>
+      </header>
+      <div class="hero-nums">
+        <div>
+          <span class="eyebrow">Eaten</span>
+          <b class="num-xl">{kcal(t.kcal)}</b>
+        </div>
+        <div>
+          <span class="eyebrow">Goal</span>
+          <b class="num-l muted-num">{kcal(g.kcal)}</b>
+        </div>
+      </div>
+      <div class={`gbar${over ? ' over' : ''}${frac > 0.5 ? ' label-out' : ''}`}>
+        <div
+          class="gbar-fill"
+          style={{ width: `${Math.max(frac * 100, t.kcal > 0 ? 3 : 0)}%`, backgroundSize: frac > 0 ? `${100 / frac}% 100%` : undefined }}
+        />
+        <span class="gbar-label">
+          {over ? 'Over by' : 'Remaining'} <b>{kcal(Math.abs(left))}</b> kcal
+        </span>
+      </div>
+    </section>
   );
 }
 
-export function Bar(props: { value: number; goal: number; kind: string }) {
-  const pct = props.goal > 0 ? Math.min((props.value / props.goal) * 100, 100) : 0;
-  const over = props.goal > 0 && props.value > props.goal * 1.05;
+/** A row of ticks that light up as you get closer to the goal. */
+export function Ticks(props: { value: number; goal: number; count?: number }) {
+  const n = props.count ?? 22;
+  const lit = props.goal > 0 ? Math.round(Math.min(props.value / props.goal, 1) * n) : 0;
   return (
-    <div class="bar" role="progressbar" aria-valuenow={Math.round(props.value)} aria-valuemax={Math.round(props.goal)}>
-      <div class={`bar-fill ${props.kind}${over ? ' over' : ''}`} style={{ width: `${pct}%` }} />
+    <div class="ticks" role="progressbar" aria-valuenow={Math.round(props.value)} aria-valuemax={Math.round(props.goal)}>
+      {Array.from({ length: n }, (_, i) => (
+        <i class={i < lit ? 'on' : ''} />
+      ))}
     </div>
   );
 }
 
-/** Calories as a ring, macros as bars, all against the daily goals. */
-export function DailyProgress(props: { totals: Macros; goals: Macros }) {
-  const { totals: t, goals: g } = props;
-  const left = g.kcal - t.kcal;
+export function MacroTile(props: { kind: 'protein' | 'carbs' | 'fat'; label: string; value: number; goal: number }) {
+  const { value: v, goal: g } = props;
+  const left = g - v;
+  const sub = g <= 0 ? 'No goal set' : v === 0 ? `Goal ${grams(g)} g` : left > 0.5 ? `${grams(left)} g to go` : left < -g * 0.05 ? `${grams(-left)} g over` : 'Goal reached';
   return (
-    <section class="card progress">
-      <div class="kcal-block">
-        <Ring value={t.kcal} goal={g.kcal} />
-        <div class="kcal-text">
-          <b>{kcal(Math.abs(left))}</b>
-          <span>{left >= 0 ? 'kcal left' : 'kcal over'}</span>
+    <section class={`tile macro-tile ${props.kind}`}>
+      <header class="tile-head">
+        <div class="grow">
+          <h3>{props.label}</h3>
+          <p class="sub">{sub}</p>
         </div>
+        <span class={`badge ${props.kind}`}>{props.label[0]}</span>
+      </header>
+      <div class="big">
+        <b>{grams(v)}</b>
+        <span>g</span>
       </div>
-      <div class="kcal-sum">
-        <div>
-          <span class="label">Eaten</span>
-          <b>{kcal(t.kcal)}</b>
-        </div>
-        <div>
-          <span class="label">Goal</span>
-          <b>{kcal(g.kcal)}</b>
-        </div>
-      </div>
-      <div class="macro-bars">
-        {MACROS.map((m) => (
-          <div class="macro">
-            <div class="macro-head">
-              <span class={`dot ${m.key}`}>{m.label}</span>
-              <span>
-                <b>{grams(t[m.key])}</b> / {grams(g[m.key])} g
-              </span>
-            </div>
-            <Bar value={t[m.key]} goal={g[m.key]} kind={m.key} />
-          </div>
-        ))}
+      <Ticks value={v} goal={g} />
+      <div class="scale">
+        <span>0</span>
+        <span>{grams(g)} g</span>
       </div>
     </section>
+  );
+}
+
+/** Small ring for the week strip. */
+export function MiniRing(props: { value: number; goal: number }) {
+  const r = 15;
+  const len = 2 * Math.PI * r;
+  const frac = props.goal > 0 ? Math.min(props.value / props.goal, 1) : 0;
+  const over = props.goal > 0 && props.value > props.goal * 1.02;
+  return (
+    <svg class="mini-ring" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r={r} class="mr-track" />
+      {frac > 0 && <circle cx="20" cy="20" r={r} class={over ? 'mr-fill over' : 'mr-fill'} stroke-dasharray={`${len * frac} ${len}`} transform="rotate(-90 20 20)" />}
+    </svg>
   );
 }

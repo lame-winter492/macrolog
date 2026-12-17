@@ -209,6 +209,9 @@ pub struct Entry {
     pub unit: Unit,
     #[serde(flatten)]
     pub macros: Macros,
+    /// Stable random id (32 hex chars), for syncing with other stores such as Apple Health.
+    pub uid: String,
+    pub updated_at: String,
 }
 
 #[derive(Serialize, Clone, Debug)]

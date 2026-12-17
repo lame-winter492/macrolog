@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, type Info, type Macros } from '../api';
 import { errorText, kcal } from '../util';
 
+const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 } as const;
+
 export function Goals(props: { info: Info | null }) {
   const [form, setForm] = useState<Record<keyof Macros, string> | null>(null);
   const [msg, setMsg] = useState('');
@@ -17,7 +19,8 @@ export function Goals(props: { info: Info | null }) {
   if (!form) return error ? <p class="error">{error}</p> : null;
 
   const n = (k: keyof Macros) => parseFloat(form[k].replace(',', '.'));
-  const fromMacros = (n('protein') || 0) * 4 + (n('carbs') || 0) * 4 + (n('fat') || 0) * 9;
+  const parts = (['protein', 'carbs', 'fat'] as const).map((k) => ({ k, kcal: (n(k) || 0) * KCAL_PER_G[k] }));
+  const fromMacros = parts.reduce((s, p) => s + p.kcal, 0);
   const set = (k: keyof Macros, v: string) => {
     setForm({ ...form, [k]: v });
     setMsg('');
@@ -30,14 +33,14 @@ export function Goals(props: { info: Info | null }) {
     if (Object.values(goals).some((v) => !Number.isFinite(v) || v < 0)) return setError('Every goal needs a number of 0 or more.');
     try {
       await api.setGoals(goals);
-      setMsg('Goals saved.');
+      setMsg('Saved');
     } catch (err) {
       setError(errorText(err));
     }
   };
 
-  const fields: { k: keyof Macros; label: string; unit: string; cls?: string }[] = [
-    { k: 'kcal', label: 'Calories', unit: 'kcal' },
+  const fields: { k: keyof Macros; label: string; unit: string; cls: string }[] = [
+    { k: 'kcal', label: 'Calories', unit: 'kcal', cls: 'cal' },
     { k: 'protein', label: 'Protein', unit: 'g', cls: 'protein' },
     { k: 'carbs', label: 'Carbs', unit: 'g', cls: 'carbs' },
     { k: 'fat', label: 'Fat', unit: 'g', cls: 'fat' },
@@ -46,42 +49,68 @@ export function Goals(props: { info: Info | null }) {
   return (
     <div class="goals">
       <div class="page-head">
-        <h1>Daily goals</h1>
+        <div>
+          <p class="eyebrow">Every day</p>
+          <h1>Goals</h1>
+        </div>
       </div>
-      <form class="card goals-form" onSubmit={save}>
-        {fields.map((f) => (
-          <label class="field">
-            <span class={f.cls ? `dot ${f.cls}` : ''}>{f.label}</span>
-            <div class="with-unit">
-              <input inputMode="decimal" value={form[f.k]} onInput={(e) => set(f.k, e.currentTarget.value)} />
-              <span>{f.unit}</span>
+      <form onSubmit={save}>
+        <div class="goal-grid">
+          {fields.map((f) => (
+            <label class={`tile goal-tile ${f.cls}`}>
+              <span class="goal-label">
+                <span class={`dot ${f.cls}`} />
+                {f.label}
+              </span>
+              <span class="goal-input">
+                <input inputMode="decimal" value={form[f.k]} style={{ width: `${Math.max(form[f.k].length, 1) + 0.6}ch` }} onInput={(e) => set(f.k, e.currentTarget.value)} aria-label={`${f.label} goal`} />
+                <span>{f.unit}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <section class="tile split-tile">
+          <header class="tile-head">
+            <div class="grow">
+              <h3>Energy split</h3>
+              <p class="sub">
+                Your macro goals add up to {kcal(fromMacros)} kcal
+                {Math.abs(fromMacros - (n('kcal') || 0)) > 20 && (
+                  <>
+                    {' · '}
+                    <button type="button" class="link" onClick={() => set('kcal', String(Math.round(fromMacros)))}>
+                      use as calorie goal
+                    </button>
+                  </>
+                )}
+              </p>
             </div>
-          </label>
-        ))}
-        <p class="hint">
-          Your macro goals add up to {kcal(fromMacros)} kcal
-          {Math.abs(fromMacros - (n('kcal') || 0)) > 20 && (
-            <>
-              {' '}
-              ·{' '}
-              <button type="button" class="link" onClick={() => set('kcal', String(Math.round(fromMacros)))}>
-                Use as calorie goal
-              </button>
-            </>
-          )}
-        </p>
+          </header>
+          <div class="split-bar">
+            {fromMacros > 0 && parts.map((p) => <i class={p.k} style={{ flexGrow: p.kcal }} />)}
+          </div>
+          <div class="split-legend">
+            {parts.map((p) => (
+              <span>
+                <span class={`dot ${p.k}`}>{p.k[0].toUpperCase() + p.k.slice(1)}</span>
+                <b>{fromMacros > 0 ? Math.round((p.kcal / fromMacros) * 100) : 0}%</b>
+              </span>
+            ))}
+          </div>
+        </section>
+
         {error && <p class="error">{error}</p>}
-        <div class="row between">
+        <div class="row end save-row">
           <span class="ok">{msg}</span>
-          <button class="btn primary" type="submit">
+          <button class="pill light" type="submit">
             Save goals
           </button>
         </div>
       </form>
       {props.info && (
         <p class="hint data-path">
-          Data is stored on this computer in <code>{props.info.db_path}</code>. The desktop app and the browser version
-          share it. Version {props.info.version}.
+          Data is stored on this computer in <code>{props.info.db_path}</code>. The desktop app and the browser version share it. Version {props.info.version}.
         </p>
       )}
     </div>

@@ -2,11 +2,13 @@
 
 A calorie, macro and food tracker that runs on your own computer, either as a desktop app or in your browser. Both versions use the same data.
 
-- **Log** what you eat each day, by meal (breakfast, lunch, dinner, snacks), and see calories, protein, carbs and fat against your daily goals.
+- **Log** what you eat each day, by meal (breakfast, lunch, dinner, snacks). A week strip shows each day's progress as a ring. The calorie tile and the protein, carbs and fat tiles show progress against your daily goals.
 - **Foods**: your own food list. Values are per 100 g or per serving. If you add a serving size in grams, you can log either way.
 - **Scan** a barcode or QR code with your camera or from a photo, or type the code. Codes you've saved find your own food straight away. A product barcode you haven't saved is looked up in [Open Food Facts](https://world.openfoodfacts.org) and fills in the form for you to check and save. Any QR code or text can be stuck on your own foods (a meal-prep box, say) and scanned later.
-- **History**: calories per day as a chart, plus averages for the last 7, 30 or 90 days. Click a day to open it.
-- **Goals**: daily calorie and macro targets.
+- **History**: calories per day as a chart, days logged, and averages for the last 7, 30 or 90 days. Click a day to open it.
+- **Goals**: daily calorie and macro targets, with how your macro goals split your calories.
+
+The interface follows your system's dark or light setting and switches to a bottom tab bar in narrow windows.
 
 Everything stays on this computer, in a SQLite file. The only network use is the Open Food Facts lookup when you scan an unknown product barcode.
 
@@ -88,6 +90,16 @@ npm run dev
 ```
 
 `cargo test` runs the core tests. `npm run dev` starts a Vite dev server on http://localhost:5173 with hot reload. It sends `/api` calls to the Rust server, so run `npm run server` alongside it.
+
+## Apple Health (planned)
+
+Apple Health data lives only on iPhone, iPad and Apple Watch. A Windows app or a browser page can't read or write it, so the integration needs a small iOS piece. Likely options, roughly in order of effort:
+
+1. **iOS app build.** Tauri 2 can also build for iOS. With a HealthKit plugin, the same UI and Rust core would run on the phone. Each logged entry would be written as Dietary Energy, Protein, Carbohydrates and Total Fat samples, and Active Energy would be read back to show calories burned next to calories eaten.
+2. **Shortcuts.** An iOS Shortcut could send food entries to Health, or Health data to the app, through the API. This needs the server reachable from the phone over HTTPS.
+3. **Health export import.** Import the `export.zip` from the Health app for one-off history (weight, activity).
+
+Groundwork already in place: every log entry has a stable random `uid` and an `updated_at` time. A sync can pass these to HealthKit as its sync identifier and version, so edited entries update their Health samples instead of being duplicated. The Calories tile has room for a "burned" figure once that data exists.
 
 ## Renaming the app
 

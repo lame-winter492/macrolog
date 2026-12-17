@@ -93,7 +93,7 @@ export function FoodForm(props: {
           <span>Barcode or QR code <em>optional</em></span>
           <div class="row tight">
             <input class="grow" value={barcode} onInput={(e) => setBarcode(e.currentTarget.value)} />
-            <button type="button" class="btn ghost" onClick={() => setScanning(true)}>
+            <button type="button" class="pill ghost" onClick={() => setScanning(true)}>
               Scan
             </button>
           </div>
@@ -152,10 +152,10 @@ export function FoodForm(props: {
 
       {error && <p class="error">{error}</p>}
       <div class="row end">
-        <button type="button" class="btn ghost" onClick={props.onCancel}>
+        <button type="button" class="pill ghost" onClick={props.onCancel}>
           Cancel
         </button>
-        <button type="submit" class="btn primary" disabled={busy}>
+        <button type="submit" class="pill light" disabled={busy}>
           {props.saveLabel ?? 'Save food'}
         </button>
       </div>

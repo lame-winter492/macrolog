@@ -112,7 +112,7 @@ function FoodPicker(props: { onPick: (f: Food) => void; onScan: () => void; onNe
           }}
           autoFocus
         />
-        <button class="btn" onClick={props.onScan}>
+        <button class="pill" onClick={props.onScan}>
           Scan code
         </button>
       </div>
@@ -135,7 +135,7 @@ function FoodPicker(props: { onPick: (f: Food) => void; onScan: () => void; onNe
       {foods && shown.length === 0 && (
         <p class="hint center">{foods.length === 0 ? 'Your food list is empty. Add your first food.' : 'No match in your foods.'}</p>
       )}
-      <button class="btn ghost full" onClick={() => props.onNew(q.trim())}>
+      <button class="pill full" onClick={() => props.onNew(q.trim())}>
         + New food{q.trim() ? ` “${q.trim()}”` : ''}
       </button>
     </div>
@@ -235,11 +235,11 @@ export function AmountStep(props: {
         <div>{props.extra}</div>
         <div class="row">
           {props.onBack && (
-            <button type="button" class="btn ghost" onClick={props.onBack}>
+            <button type="button" class="pill ghost" onClick={props.onBack}>
               Back
             </button>
           )}
-          <button type="submit" class="btn primary" disabled={busy || !m}>
+          <button type="submit" class="pill light" disabled={busy || !m}>
             {props.submitLabel ?? 'Add'}
           </button>
         </div>
