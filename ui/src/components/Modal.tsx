@@ -1,3 +1,4 @@
+import { Close } from './icons';
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
@@ -22,9 +23,7 @@ export function Modal(props: { title: string; onClose: () => void; children: Com
         <header class="modal-head">
           <h2>{props.title}</h2>
           <button class="icon-btn" onClick={props.onClose} aria-label="Close">
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
+            <Close size={16} />
           </button>
         </header>
         <div class="modal-body">{props.children}</div>

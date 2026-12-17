@@ -82,6 +82,18 @@ text fields keep working through the canvas.
   npm run glass
   ```
 
+## Icons
+
+The icons are Apple's SF Symbols (Bold), taken from [Znak](https://github.com/ruan-luidy/Znak).
+`ui/src/components/sf.ts` holds only the path data of the symbols the app uses, and `<Sf name="…">`
+draws one in a square frame so every symbol has the same optical size.
+
+SF Symbols belong to Apple, which licenses them only for apps on Apple platforms. Using them
+here, and in the GitHub Pages build, is outside that license.
+
+To add a symbol, export its path with Znak (`Symbols.TryParse(name, out var s)`, then
+`s.Size()` and `s.PathData()` from the `Znak.Wpf` library) and add it to `sf.ts`.
+
 ## Your data
 
 Both versions read and write the same database file:

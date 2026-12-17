@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Day, type DayTotal, type Entry, type Meal } from '../api';
 import { AddEntry } from '../components/AddEntry';
 import { EntryEditor } from '../components/EntryEditor';
-import { Chevron, ChevronLeft, Moon, Plus, Snack, Sun, Sunrise } from '../components/icons';
+import { CalendarIcon, Chevron, ChevronLeft, Moon, Plus, Snack, Sun, Sunrise } from '../components/icons';
 import { CaloriesTile, MacroTile, MiniRing } from '../components/Progress';
 import { scrollPageTo } from '../glass';
 import { addDays, errorText, grams, kcal, MACROS, MEALS, parseDate, prettyDate, today, unitLabel } from '../util';
@@ -87,10 +87,7 @@ export function Today(props: { date: string; setDate: (d: string) => void }) {
             </button>
           )}
           <label class="pill icon-pill date-pick" title="Pick a date">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <rect x="4" y="5" width="16" height="15" rx="3" />
-              <path d="M4 10h16M9 3v4M15 3v4" />
-            </svg>
+            <CalendarIcon />
             <input type="date" value={date} onChange={(e) => e.currentTarget.value && setDate(e.currentTarget.value)} aria-label="Pick a date" />
           </label>
         </div>
