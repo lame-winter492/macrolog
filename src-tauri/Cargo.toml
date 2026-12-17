@@ -1,0 +1,12 @@
+[package]
+name = "macrolog-desktop"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+macrolog-core = { path = "../crates/core" }
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
