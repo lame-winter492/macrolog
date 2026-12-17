@@ -85,7 +85,7 @@ function App() {
     <div class="app">
       <header class="topbar">
         <div class="brand" data-glass="" data-glass-press="off">
-          <img src="/icon.svg" alt="" width="26" height="26" />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="26" height="26" />
           <span>{info?.app_name}</span>
         </div>
         <nav class="tabs" ref={nav} data-glass="">

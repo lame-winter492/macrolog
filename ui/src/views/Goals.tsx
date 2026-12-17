@@ -132,7 +132,14 @@ export function Goals(props: { info: Info | null }) {
       </section>
       {props.info && (
         <p class="hint data-path">
-          Data is stored on this computer in <code>{props.info.db_path}</code>. The desktop app and the browser version share it. Version {props.info.version}.
+          {props.info.db_path ? (
+            <>
+              Data is stored on this computer in <code>{props.info.db_path}</code>. The desktop app and the browser version share it.
+            </>
+          ) : (
+            'Data is stored in this browser only. Clearing the site data for this page deletes it.'
+          )}{' '}
+          Version {props.info.version}.
         </p>
       )}
     </div>

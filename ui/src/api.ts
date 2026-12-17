@@ -1,4 +1,5 @@
 // Talks to the Rust core: through a Tauri command in the desktop app, over HTTP in the browser.
+// The static GitHub Pages build answers the same calls in the browser instead (local.ts).
 import { invoke } from '@tauri-apps/api/core';
 
 export type Basis = 'per100g' | 'serving';
@@ -63,6 +64,7 @@ export interface Lookup {
 const inTauri = '__TAURI_INTERNALS__' in window;
 
 async function call<T>(op: string, args?: object): Promise<T> {
+  if (__LOCAL_STORAGE__) return (await import('./local')).localCall<T>(op, args);
   const req = args === undefined ? { op } : { op, args };
   if (inTauri) {
     try {

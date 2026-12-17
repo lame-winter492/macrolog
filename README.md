@@ -52,6 +52,15 @@ npm run desktop:build
 
 The app ends up at `target\release\macrolog-desktop.exe`, with installers under `target\release\bundle\`.
 
+## Online version (GitHub Pages)
+
+**https://lame-winter492.github.io/macrolog/** runs the same app with no server: foods, meals
+and goals are kept in your browser (IndexedDB), and barcode lookups go straight to Open Food
+Facts. It is separate from the desktop app's data, and clearing the site's data deletes it.
+
+`npm run build:pages` makes that build (`vite build --mode pages`, served under `/macrolog/`),
+and `.github/workflows/pages.yml` publishes it on every push to `main`.
+
 ## Liquid Glass
 
 The brand, the tab bar and the floating day summary are real Liquid Glass from
