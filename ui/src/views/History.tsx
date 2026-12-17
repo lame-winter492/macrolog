@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, type DayTotal, type Macros } from '../api';
-import { Num, useAnimatedNumber } from '../anim';
-import { Sparkline, Ticks } from '../components/Progress';
+import { Num } from '../anim';
 import { addDays, errorText, grams, kcal, MACROS, parseDate, prettyDate, today } from '../util';
 
 const RANGES = [7, 30, 90];
@@ -58,30 +57,24 @@ export function History(props: { openDay: (d: string) => void }) {
                 </b>
                 <span>kcal</span>
               </div>
-              {logged.length >= 2 ? (
-                <Sparkline values={logged.map((r) => r.kcal)} goal={goals.kcal} width={260} height={64} />
-              ) : (
-                <AnimatedTicks value={avg('kcal')} goal={goals.kcal} />
-              )}
-              <div class="scale">
-                <span>{logged.length >= 2 ? 'each logged day' : '0'}</span>
-                <span>goal {kcal(goals.kcal)}</span>
-              </div>
+              <p class="delta">
+                {Math.abs(avg('kcal') - goals.kcal) < goals.kcal * 0.02
+                  ? 'On goal'
+                  : `${kcal(Math.abs(avg('kcal') - goals.kcal))} kcal ${avg('kcal') > goals.kcal ? 'over' : 'under'} your ${kcal(goals.kcal)} goal`}
+              </p>
             </section>
             <section class="tile stat stat-logged">
               <h3>Logged</h3>
-              <p class="sub">{onTarget} {onTarget === 1 ? 'day' : 'days'} within 10% of goal</p>
+              <p class="sub">days with food logged</p>
               <div class="big">
                 <b>
                   <Num value={logged.length} format={(n) => String(Math.round(n))} />
                 </b>
-                <span>of {days} days</span>
+                <span>of {days}</span>
               </div>
-              <div class={`segments${days > 30 ? ' dense' : ''}`} key={days}>
-                {all.map((d, i) => (
-                  <i class={byDate.has(d) ? 'on' : ''} title={prettyDate(d)} style={{ '--i': i }} />
-                ))}
-              </div>
+              <p class="delta">
+                {onTarget} {onTarget === 1 ? 'day' : 'days'} within 10% of goal
+              </p>
             </section>
             <section class="tile stat stat-macros">
               <h3>Macros</h3>
@@ -162,9 +155,8 @@ function Chart(props: { dates: string[]; byDate: Map<string, DayTotal>; goal: nu
     <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Calories per day">
       <defs>
         <linearGradient id="calGrad" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stop-color="var(--cal-1)" />
-          <stop offset="0.6" stop-color="var(--cal-2)" />
-          <stop offset="1" stop-color="var(--cal-3)" />
+          <stop offset="0" stop-color="var(--cal-2)" stop-opacity="0.55" />
+          <stop offset="1" stop-color="var(--cal-2)" />
         </linearGradient>
       </defs>
       {ticks.map((t) => (
@@ -208,8 +200,4 @@ function Chart(props: { dates: string[]; byDate: Map<string, DayTotal>; goal: nu
       })}
     </svg>
   );
-}
-
-function AnimatedTicks(props: { value: number; goal: number }) {
-  return <Ticks value={useAnimatedNumber(props.value)} goal={props.goal} />;
 }

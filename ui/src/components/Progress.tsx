@@ -25,7 +25,7 @@ export function Sparkline(props: { values: number[]; width?: number; height?: nu
     <svg class="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
       <defs>
         <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="var(--cal-2)" stop-opacity="0.35" />
+          <stop offset="0" stop-color="var(--cal-2)" stop-opacity="0.18" />
           <stop offset="1" stop-color="var(--cal-2)" stop-opacity="0" />
         </linearGradient>
       </defs>
@@ -37,7 +37,7 @@ export function Sparkline(props: { values: number[]; width?: number; height?: nu
   );
 }
 
-/** The day's calories: striped bar with an end marker, trend sparkline and a stat strip. */
+/** The day's calories: progress bar, the eaten figure, a 7-day line and three supporting figures. */
 export function CaloriesTile(props: {
   totals: Macros;
   goals: Macros;
@@ -58,9 +58,6 @@ export function CaloriesTile(props: {
   return (
     <section class={`tile hero${over ? ' is-over' : ''}`}>
       <header class="tile-head">
-        <span class="badge cal">
-          <Flame size={18} />
-        </span>
         <div class="grow">
           <h2>Calories</h2>
           <p class="sub streak">
@@ -79,9 +76,7 @@ export function CaloriesTile(props: {
       </header>
 
       <div class="sbar">
-        <div class="sbar-fill" style={{ width: `${frac * 100}%` }}>
-          {frac > 0.01 && <i class="sbar-marker" />}
-        </div>
+        <div class="sbar-fill" style={{ width: `${frac * 100}%` }} />
       </div>
 
       <div class="hero-main">
