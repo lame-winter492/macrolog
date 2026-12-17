@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 export function Modal(props: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean }) {
@@ -14,7 +15,8 @@ export function Modal(props: { title: string; onClose: () => void; children: Com
     return () => window.removeEventListener('keydown', onKey);
   }, [props.onClose]);
 
-  return (
+  // Rendered on <body>, above the page canvas when glass is on.
+  return createPortal(
     <div class="overlay" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
       <div ref={box} class={props.wide ? 'modal wide' : 'modal'} role="dialog" aria-modal="true" aria-label={props.title}>
         <header class="modal-head">
@@ -27,6 +29,7 @@ export function Modal(props: { title: string; onClose: () => void; children: Com
         </header>
         <div class="modal-body">{props.children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

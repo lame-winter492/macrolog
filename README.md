@@ -52,6 +52,27 @@ npm run desktop:build
 
 The app ends up at `target\release\macrolog-desktop.exe`, with installers under `target\release\bundle\`.
 
+## Liquid Glass
+
+The brand, the tab bar and the floating day summary are real Liquid Glass from
+[liquid-rust](https://github.com/al1h3n/liquid-rust), compiled to WebAssembly and drawn with
+WebGPU. The page is laid out inside a `<canvas content="drawable">`; on every rendering
+update it is drawn into liquid-rust's content texture with the HTML-in-Canvas API
+(`GPUQueue.drawElementImageToTexture`), and the glass refracts it. Clicks, scrolling and
+text fields keep working through the canvas.
+
+- Works in the desktop app (WebView2) and in Chromium 159 or newer. Other browsers get the
+  normal page with solid surfaces.
+- Turn it off under Goals → Liquid Glass.
+- The built module is checked in (`ui/src/glass/pkg`). To rebuild it after changing
+  `crates/glass`, install the target and the matching bindgen once, then run `npm run glass`:
+
+  ```
+  rustup target add wasm32-unknown-unknown
+  cargo install wasm-bindgen-cli --version 0.2.130
+  npm run glass
+  ```
+
 ## Your data
 
 Both versions read and write the same database file:

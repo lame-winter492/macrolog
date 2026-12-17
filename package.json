@@ -10,7 +10,8 @@
     "web": "npm run build && npm run server",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "glass": "cargo build --release --target wasm32-unknown-unknown --manifest-path crates/glass/Cargo.toml && wasm-bindgen --target web --out-dir ui/src/glass/pkg crates/glass/target/wasm32-unknown-unknown/release/macrolog_glass.wasm"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

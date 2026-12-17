@@ -1,10 +1,12 @@
 import type { JSX } from 'preact';
+import { createPortal } from 'preact/compat';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Day, type DayTotal, type Entry, type Meal } from '../api';
 import { AddEntry } from '../components/AddEntry';
 import { EntryEditor } from '../components/EntryEditor';
 import { Chevron, ChevronLeft, Moon, Plus, Snack, Sun, Sunrise } from '../components/icons';
 import { CaloriesTile, MacroTile, MiniRing } from '../components/Progress';
+import { scrollPageTo } from '../glass';
 import { addDays, errorText, grams, kcal, MACROS, MEALS, parseDate, prettyDate, today, unitLabel } from '../util';
 
 const MEAL_ICON: Record<Meal, () => JSX.Element> = {
@@ -131,24 +133,28 @@ export function Today(props: { date: string; setDate: (d: string) => void }) {
               onLog={() => setAdding(mealForNow())}
             />
           </div>
-          <button
-            class={`island${island ? ' show' : ''}`}
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-hidden={!island}
-            tabIndex={island ? 0 : -1}
-          >
-            <MiniRing value={day.totals.kcal} goal={day.goals.kcal} size={26} />
-            <span class="island-text">
-              <b>{kcal(Math.abs(day.goals.kcal - day.totals.kcal))}</b> {day.totals.kcal <= day.goals.kcal ? 'kcal left' : 'kcal over'}
-            </span>
-            <span class="island-macros">
-              {MACROS.map((m) => (
-                <span class={`im ${m.key}`}>
-                  <i style={{ width: `${Math.min(day.totals[m.key] / Math.max(day.goals[m.key], 1), 1) * 100}%` }} />
-                </span>
-              ))}
-            </span>
-          </button>
+          {createPortal(
+            <button
+              class={`island${island ? ' show' : ''}`}
+              onClick={() => scrollPageTo(0)}
+              data-glass={island ? 'on' : 'off'}
+              aria-hidden={!island}
+              tabIndex={island ? 0 : -1}
+            >
+              <MiniRing value={day.totals.kcal} goal={day.goals.kcal} size={26} />
+              <span class="island-text">
+                <b>{kcal(Math.abs(day.goals.kcal - day.totals.kcal))}</b> {day.totals.kcal <= day.goals.kcal ? 'kcal left' : 'kcal over'}
+              </span>
+              <span class="island-macros">
+                {MACROS.map((m) => (
+                  <span class={`im ${m.key}`}>
+                    <i style={{ width: `${Math.min(day.totals[m.key] / Math.max(day.goals[m.key], 1), 1) * 100}%` }} />
+                  </span>
+                ))}
+              </span>
+            </button>,
+            document.body,
+          )}
           <div class="macro-row">
             {MACROS.map((m) => (
               <MacroTile kind={m.key} label={m.label} value={day.totals[m.key]} goal={day.goals[m.key]} />

@@ -1,0 +1,32 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_glasslayer_free: (a: number, b: number) => void;
+export const glasslayer_add: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
+export const glasslayer_contentChanged: (a: number) => void;
+export const glasslayer_contentTexture: (a: number) => any;
+export const glasslayer_create: (a: any, b: number) => any;
+export const glasslayer_frame: (a: number, b: number) => number;
+export const glasslayer_place: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const glasslayer_pointerDown: (a: number, b: number, c: number) => number;
+export const glasslayer_pointerMove: (a: number, b: number, c: number) => void;
+export const glasslayer_pointerUp: (a: number) => void;
+export const glasslayer_queue: (a: number) => any;
+export const glasslayer_remove: (a: number, b: number) => void;
+export const glasslayer_resize: (a: number, b: number, c: number, d: number) => void;
+export const glasslayer_setAppearance: (a: number, b: number, c: number, d: number, e: number) => void;
+export const glasslayer_setFrame: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const wasm_bindgen_e70b5a9e857de201___convert__closures_____invoke___js_sys_b943e90932c7039b___Function_fn_wasm_bindgen_e70b5a9e857de201___JsValue_____wasm_bindgen_e70b5a9e857de201___sys__Undefined___js_sys_b943e90932c7039b___Function_fn_wasm_bindgen_e70b5a9e857de201___JsValue_____wasm_bindgen_e70b5a9e857de201___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+export const wasm_bindgen_e70b5a9e857de201___convert__closures_____invoke___wasm_bindgen_e70b5a9e857de201___sys__JsNullable_wgpu_ba28f4e8f208ad21___backend__webgpu__webgpu_sys__gen_GpuAdapter__GpuAdapter___core_6a51abefd5362b2___result__Result_____wasm_bindgen_e70b5a9e857de201___JsError___true_: (a: number, b: number, c: any) => [number, number];
+export const wasm_bindgen_e70b5a9e857de201___convert__closures_____invoke___wasm_bindgen_e70b5a9e857de201___sys__JsNullable_wgpu_ba28f4e8f208ad21___backend__webgpu__webgpu_sys__gen_GpuAdapter__GpuAdapter___core_6a51abefd5362b2___result__Result_____wasm_bindgen_e70b5a9e857de201___JsError___true__16: (a: number, b: number, c: any) => [number, number];
+export const wasm_bindgen_e70b5a9e857de201___convert__closures_____invoke___wasm_bindgen_e70b5a9e857de201___sys__JsNullable_wgpu_ba28f4e8f208ad21___backend__webgpu__webgpu_sys__gen_GpuAdapter__GpuAdapter___core_6a51abefd5362b2___result__Result_____wasm_bindgen_e70b5a9e857de201___JsError___true__17: (a: number, b: number, c: any) => [number, number];
+export const wasm_bindgen_e70b5a9e857de201___convert__closures_____invoke___wasm_bindgen_e70b5a9e857de201___sys__JsNullable_wgpu_ba28f4e8f208ad21___backend__webgpu__webgpu_sys__gen_GpuAdapter__GpuAdapter___core_6a51abefd5362b2___result__Result_____wasm_bindgen_e70b5a9e857de201___JsError___true__18: (a: number, b: number, c: any) => [number, number];
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_exn_store: (a: number) => void;
+export const __externref_table_alloc: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_destroy_closure: (a: number, b: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;

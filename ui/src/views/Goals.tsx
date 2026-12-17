@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { applyMotion, motionPref, type MotionPref } from '../anim';
 import { api, type Info, type Macros } from '../api';
+import { glassPref, glassSupported, setGlassPref, type GlassPref } from '../glass';
 import { errorText, kcal } from '../util';
 
 const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 } as const;
@@ -117,12 +118,42 @@ export function Goals(props: { info: Info | null }) {
           </div>
           <MotionSwitch />
         </header>
+        <header class="tile-head">
+          <div class="grow">
+            <h3>Liquid Glass</h3>
+            <p class="sub">
+              {glassSupported()
+                ? 'Glass tab bar and summary, drawn on the GPU with liquid-rust'
+                : 'Needs WebGPU with HTML-in-Canvas (Chromium 159 or newer, or the desktop app)'}
+            </p>
+          </div>
+          {glassSupported() && <GlassSwitch />}
+        </header>
       </section>
       {props.info && (
         <p class="hint data-path">
           Data is stored on this computer in <code>{props.info.db_path}</code>. The desktop app and the browser version share it. Version {props.info.version}.
         </p>
       )}
+    </div>
+  );
+}
+
+function GlassSwitch() {
+  const pref = glassPref();
+  const set = (p: GlassPref) => {
+    if (p === pref) return;
+    setGlassPref(p);
+    location.reload();
+  };
+  return (
+    <div class="segmented compact">
+      <button type="button" class={pref === 'on' ? 'on' : ''} onClick={() => set('on')}>
+        On
+      </button>
+      <button type="button" class={pref === 'off' ? 'on' : ''} onClick={() => set('off')}>
+        Off
+      </button>
     </div>
   );
 }

@@ -385,6 +385,7 @@ input::placeholder { color: var(--faint); }
 .save-row { margin-top: 16px; gap: 16px; }
 .settings-tile { margin-top: 32px; }
 .settings-tile .tile-head { flex-wrap: wrap; }
+.settings-tile .tile-head + .tile-head { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--edge); }
 .data-path { max-width: 640px; margin-top: 24px; }
 
 /* ---- sheets (modals) ---- */
@@ -488,4 +489,31 @@ input::placeholder { color: var(--faint); }
   .entry-macros { display: none; }
   .grid2 { grid-template-columns: 1fr; }
   .span2 { grid-column: auto; }
+}
+
+/* ---- Liquid Glass mode (liquid-rust on WebGPU, see ui/src/glass) ----
+ * The page is drawn inside a full-window canvas and scrolls in .glass-page; the brand,
+ * the tabs and the summary pill float above it on real glass, so they lose their own
+ * surfaces and keep only their labels. */
+.glass-host { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: var(--bg); }
+.glass-page { width: 100vw; height: 100vh; overflow-x: hidden; overflow-y: auto; background: var(--bg); }
+.with-glass body { overflow: hidden; }
+.with-glass .topbar {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 5; height: 72px;
+  background: none; backdrop-filter: none; pointer-events: none;
+}
+.with-glass .topbar > * { pointer-events: auto; }
+.with-glass .content { padding-top: 88px; }
+.with-glass [data-glass] { background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+.with-glass .brand { height: 44px; padding: 0 16px 0 9px; border-radius: var(--r-pill); }
+.with-glass .tabs { padding: 5px; }
+.with-glass .tab-pill { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.with-glass .tab.on { color: var(--text); }
+.with-glass .island { top: 14px; transform: translate(-50%, 0); transition: opacity 0.25s var(--ease); }
+
+@media (max-width: 640px) {
+  .with-glass .topbar { height: 64px; padding: 0 12px; }
+  .with-glass .content { padding-top: 76px; }
+  .with-glass .island { top: 72px; }
+  .with-glass .tab-pill { border-radius: 20px; }
 }
