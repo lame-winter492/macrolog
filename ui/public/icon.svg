@@ -1,5 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2f5d46"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#f3efe6" stroke-width="44" stroke-dasharray="560 400" stroke-linecap="round" transform="rotate(-90 256 256)"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#e0a43a" stroke-width="44" stroke-dasharray="210 750" stroke-dashoffset="-640" stroke-linecap="round" transform="rotate(-90 256 256)"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d1d21"/>
+      <stop offset="1" stop-color="#09090b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#fff" stroke-opacity="0.08" stroke-width="3"/>
+  <!-- One ring, three macros: protein, carbs, fat -->
+  <g fill="none" stroke-width="64" stroke-linecap="round">
+    <circle cx="256" cy="256" r="142" stroke="#4c8dff" stroke-dasharray="199 693" transform="rotate(-70.2 256 256)"/>
+    <circle cx="256" cy="256" r="142" stroke="#a8e63c" stroke-dasharray="199 693" transform="rotate(49.8 256 256)"/>
+    <circle cx="256" cy="256" r="142" stroke="#c86bff" stroke-dasharray="199 693" transform="rotate(169.8 256 256)"/>
+  </g>
 </svg>

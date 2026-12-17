@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, type DayTotal, type Macros } from '../api';
+import { Num, useAnimatedNumber } from '../anim';
 import { Ticks } from '../components/Progress';
 import { addDays, errorText, grams, kcal, MACROS, parseDate, prettyDate, today } from '../util';
 
@@ -52,10 +53,12 @@ export function History(props: { openDay: (d: string) => void }) {
               <h3>Average</h3>
               <p class="sub">per logged day</p>
               <div class="big">
-                <b>{kcal(avg('kcal'))}</b>
+                <b>
+                  <Num value={avg('kcal')} format={kcal} />
+                </b>
                 <span>kcal</span>
               </div>
-              <Ticks value={avg('kcal')} goal={goals.kcal} />
+              <AnimatedTicks value={avg('kcal')} goal={goals.kcal} />
               <div class="scale">
                 <span>0</span>
                 <span>goal {kcal(goals.kcal)}</span>
@@ -65,12 +68,14 @@ export function History(props: { openDay: (d: string) => void }) {
               <h3>Logged</h3>
               <p class="sub">{onTarget} {onTarget === 1 ? 'day' : 'days'} within 10% of goal</p>
               <div class="big">
-                <b>{logged.length}</b>
+                <b>
+                  <Num value={logged.length} format={(n) => String(Math.round(n))} />
+                </b>
                 <span>of {days} days</span>
               </div>
-              <div class={`segments${days > 30 ? ' dense' : ''}`}>
-                {all.map((d) => (
-                  <i class={byDate.has(d) ? 'on' : ''} title={prettyDate(d)} />
+              <div class={`segments${days > 30 ? ' dense' : ''}`} key={days}>
+                {all.map((d, i) => (
+                  <i class={byDate.has(d) ? 'on' : ''} title={prettyDate(d)} style={{ '--i': i }} />
                 ))}
               </div>
             </section>
@@ -82,7 +87,7 @@ export function History(props: { openDay: (d: string) => void }) {
                   <li>
                     <span class={`dot ${m.key}`}>{m.label}</span>
                     <b>
-                      {grams(avg(m.key))} <small>/ {grams(goals[m.key])} g</small>
+                      <Num value={avg(m.key)} format={grams} /> <small>/ {grams(goals[m.key])} g</small>
                     </b>
                   </li>
                 ))}
@@ -97,7 +102,7 @@ export function History(props: { openDay: (d: string) => void }) {
                 <p class="sub">Dashed line is your goal. Click a day to open it.</p>
               </div>
             </header>
-            <Chart dates={all} byDate={byDate} goal={goals.kcal} openDay={props.openDay} />
+            <Chart key={days} dates={all} byDate={byDate} goal={goals.kcal} openDay={props.openDay} />
           </section>
 
           {logged.length > 0 ? (
@@ -171,7 +176,15 @@ function Chart(props: { dates: string[]; byDate: Map<string, DayTotal>; goal: nu
           <g class="chart-day" onClick={() => props.openDay(d)}>
             <rect x={padL + i * step} y={padT} width={step} height={H - padT - padB} rx="6" class="hit" />
             {v > 0 ? (
-              <rect x={x} y={y(v)} width={bw} height={y(0) - y(v)} rx={Math.min(5, bw / 2)} class={over ? 'col over' : 'col'} />
+              <rect
+                x={x}
+                y={y(v)}
+                width={bw}
+                height={y(0) - y(v)}
+                rx={Math.min(5, bw / 2)}
+                class={over ? 'col over' : 'col'}
+                style={{ '--i': i }}
+              />
             ) : (
               <rect x={x} y={y(0) - 3} width={bw} height={3} rx={1.5} class="col-empty" />
             )}
@@ -188,4 +201,8 @@ function Chart(props: { dates: string[]; byDate: Map<string, DayTotal>; goal: nu
       })}
     </svg>
   );
+}
+
+function AnimatedTicks(props: { value: number; goal: number }) {
+  return <Ticks value={useAnimatedNumber(props.value)} goal={props.goal} />;
 }

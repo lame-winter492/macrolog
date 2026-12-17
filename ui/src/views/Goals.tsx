@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { applyMotion, motionPref, type MotionPref } from '../anim';
 import { api, type Info, type Macros } from '../api';
 import { errorText, kcal } from '../util';
 
@@ -108,11 +109,45 @@ export function Goals(props: { info: Info | null }) {
           </button>
         </div>
       </form>
+      <section class="tile settings-tile">
+        <header class="tile-head">
+          <div class="grow">
+            <h3>Animations</h3>
+            <p class="sub">“Follow system” turns them off when Windows animation effects are off.</p>
+          </div>
+          <MotionSwitch />
+        </header>
+      </section>
       {props.info && (
         <p class="hint data-path">
           Data is stored on this computer in <code>{props.info.db_path}</code>. The desktop app and the browser version share it. Version {props.info.version}.
         </p>
       )}
+    </div>
+  );
+}
+
+function MotionSwitch() {
+  const [pref, setPref] = useState<MotionPref>(motionPref());
+  const opts: { v: MotionPref; label: string }[] = [
+    { v: 'on', label: 'On' },
+    { v: 'system', label: 'Follow system' },
+    { v: 'off', label: 'Off' },
+  ];
+  return (
+    <div class="segmented compact">
+      {opts.map((o) => (
+        <button
+          type="button"
+          class={pref === o.v ? 'on' : ''}
+          onClick={() => {
+            applyMotion(o.v);
+            setPref(o.v);
+          }}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }

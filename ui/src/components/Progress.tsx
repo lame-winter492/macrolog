@@ -1,12 +1,14 @@
 import type { Macros } from '../api';
+import { useAnimatedNumber } from '../anim';
 import { grams, kcal } from '../util';
 import { Chevron, Flame } from './icons';
 
 /** Warm gradient bar with the remaining amount written in the empty part of the track. */
 export function CaloriesTile(props: { totals: Macros; goals: Macros; onLog: () => void }) {
   const { totals: t, goals: g } = props;
-  const left = g.kcal - t.kcal;
-  const frac = g.kcal > 0 ? Math.min(t.kcal / g.kcal, 1) : 0;
+  const eaten = useAnimatedNumber(t.kcal);
+  const left = g.kcal - eaten;
+  const frac = g.kcal > 0 ? Math.min(eaten / g.kcal, 1) : 0;
   const over = g.kcal > 0 && t.kcal > g.kcal * 1.02;
   const status =
     t.kcal === 0 ? 'Nothing logged yet' : over ? `${kcal(-left)} kcal over goal` : left < g.kcal * 0.05 ? 'Right on target' : `${Math.round(frac * 100)}% of daily goal`;
@@ -28,7 +30,7 @@ export function CaloriesTile(props: { totals: Macros; goals: Macros; onLog: () =
       <div class="hero-nums">
         <div>
           <span class="eyebrow">Eaten</span>
-          <b class="num-xl">{kcal(t.kcal)}</b>
+          <b class="num-xl">{kcal(eaten)}</b>
         </div>
         <div>
           <span class="eyebrow">Goal</span>
@@ -38,7 +40,7 @@ export function CaloriesTile(props: { totals: Macros; goals: Macros; onLog: () =
       <div class={`gbar${over ? ' over' : ''}${frac > 0.5 ? ' label-out' : ''}`}>
         <div
           class="gbar-fill"
-          style={{ width: `${Math.max(frac * 100, t.kcal > 0 ? 3 : 0)}%`, backgroundSize: frac > 0 ? `${100 / frac}% 100%` : undefined }}
+          style={{ width: `${Math.max(frac * 100, eaten > 1 ? 3 : 0)}%`, backgroundSize: frac > 0 ? `${100 / frac}% 100%` : undefined }}
         />
         <span class="gbar-label">
           {over ? 'Over by' : 'Remaining'} <b>{kcal(Math.abs(left))}</b> kcal
@@ -62,9 +64,10 @@ export function Ticks(props: { value: number; goal: number; count?: number }) {
 }
 
 export function MacroTile(props: { kind: 'protein' | 'carbs' | 'fat'; label: string; value: number; goal: number }) {
-  const { value: v, goal: g } = props;
-  const left = g - v;
-  const sub = g <= 0 ? 'No goal set' : v === 0 ? `Goal ${grams(g)} g` : left > 0.5 ? `${grams(left)} g to go` : left < -g * 0.05 ? `${grams(-left)} g over` : 'Goal reached';
+  const { value: target, goal: g } = props;
+  const v = useAnimatedNumber(target);
+  const left = g - target;
+  const sub = g <= 0 ? 'No goal set' : target === 0 ? `Goal ${grams(g)} g` : left > 0.5 ? `${grams(left)} g to go` : left < -g * 0.05 ? `${grams(-left)} g over` : 'Goal reached';
   return (
     <section class={`tile macro-tile ${props.kind}`}>
       <header class="tile-head">
@@ -91,12 +94,13 @@ export function MacroTile(props: { kind: 'protein' | 'carbs' | 'fat'; label: str
 export function MiniRing(props: { value: number; goal: number }) {
   const r = 15;
   const len = 2 * Math.PI * r;
-  const frac = props.goal > 0 ? Math.min(props.value / props.goal, 1) : 0;
-  const over = props.goal > 0 && props.value > props.goal * 1.02;
+  const value = useAnimatedNumber(props.value, 900);
+  const frac = props.goal > 0 ? Math.min(value / props.goal, 1) : 0;
+  const over = props.goal > 0 && value > props.goal * 1.02;
   return (
     <svg class="mini-ring" viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r={r} class="mr-track" />
-      {frac > 0 && <circle cx="20" cy="20" r={r} class={over ? 'mr-fill over' : 'mr-fill'} stroke-dasharray={`${len * frac} ${len}`} transform="rotate(-90 20 20)" />}
+      {frac > 0.005 && <circle cx="20" cy="20" r={r} class={over ? 'mr-fill over' : 'mr-fill'} stroke-dasharray={`${len * frac} ${len}`} transform="rotate(-90 20 20)" />}
     </svg>
   );
 }
