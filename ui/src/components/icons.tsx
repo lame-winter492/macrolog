@@ -97,3 +97,21 @@ export const Snack = (p: P) => (
     <path d="M9 9.5h.01M14.5 8.5h.01M10 14h.01M15 13.5h.01" stroke-width="2.6" />
   </Icon>
 );
+
+// Stat strip
+export const Target = (p: P) => (
+  <Icon size={p.size}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 8v4l2.5 2.5" />
+  </Icon>
+);
+export const Trend = (p: P) => (
+  <Icon size={p.size}>
+    <path d="M4 17l5-5 3 3 7-7M14 8h5v5" />
+  </Icon>
+);
+export const ListIcon = (p: P) => (
+  <Icon size={p.size}>
+    <path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" stroke-width="2.2" />
+  </Icon>
+);

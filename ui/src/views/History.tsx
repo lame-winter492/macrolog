@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, type DayTotal, type Macros } from '../api';
 import { Num, useAnimatedNumber } from '../anim';
-import { Ticks } from '../components/Progress';
+import { Sparkline, Ticks } from '../components/Progress';
 import { addDays, errorText, grams, kcal, MACROS, parseDate, prettyDate, today } from '../util';
 
 const RANGES = [7, 30, 90];
@@ -49,7 +49,7 @@ export function History(props: { openDay: (d: string) => void }) {
       {rows && goals && (
         <>
           <div class="stat-row">
-            <section class="tile stat">
+            <section class="tile stat stat-avg">
               <h3>Average</h3>
               <p class="sub">per logged day</p>
               <div class="big">
@@ -58,13 +58,17 @@ export function History(props: { openDay: (d: string) => void }) {
                 </b>
                 <span>kcal</span>
               </div>
-              <AnimatedTicks value={avg('kcal')} goal={goals.kcal} />
+              {logged.length >= 2 ? (
+                <Sparkline values={logged.map((r) => r.kcal)} goal={goals.kcal} width={260} height={64} />
+              ) : (
+                <AnimatedTicks value={avg('kcal')} goal={goals.kcal} />
+              )}
               <div class="scale">
-                <span>0</span>
+                <span>{logged.length >= 2 ? 'each logged day' : '0'}</span>
                 <span>goal {kcal(goals.kcal)}</span>
               </div>
             </section>
-            <section class="tile stat">
+            <section class="tile stat stat-logged">
               <h3>Logged</h3>
               <p class="sub">{onTarget} {onTarget === 1 ? 'day' : 'days'} within 10% of goal</p>
               <div class="big">
@@ -79,7 +83,7 @@ export function History(props: { openDay: (d: string) => void }) {
                 ))}
               </div>
             </section>
-            <section class="tile stat">
+            <section class="tile stat stat-macros">
               <h3>Macros</h3>
               <p class="sub">daily average</p>
               <ul class="macro-avgs">
@@ -89,6 +93,9 @@ export function History(props: { openDay: (d: string) => void }) {
                     <b>
                       <Num value={avg(m.key)} format={grams} /> <small>/ {grams(goals[m.key])} g</small>
                     </b>
+                    <span class={`mbar ${m.key}`}>
+                      <i style={{ width: `${Math.min(avg(m.key) / Math.max(goals[m.key], 1), 1) * 100}%` }} />
+                    </span>
                   </li>
                 ))}
               </ul>

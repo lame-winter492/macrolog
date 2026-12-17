@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { api, type Day, type DayTotal, type Entry, type Meal } from '../api';
 import { AddEntry } from '../components/AddEntry';
 import { EntryEditor } from '../components/EntryEditor';
@@ -32,17 +32,20 @@ function weekStart(d: string): string {
 export function Today(props: { date: string; setDate: (d: string) => void }) {
   const { date, setDate } = props;
   const [day, setDay] = useState<Day | null>(null);
-  const [week, setWeek] = useState<Map<string, DayTotal>>(new Map());
+  // Totals for the last ~4 months up to the end of the shown week: week strip, streak and trend.
+  const [hist, setHist] = useState<Map<string, DayTotal>>(new Map());
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [island, setIsland] = useState(false);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState<Meal | null>(null);
   const [editing, setEditing] = useState<Entry | null>(null);
   const start = weekStart(date);
 
   const load = useCallback(() => {
-    Promise.all([api.day(date), api.history(start, addDays(start, 6))]).then(
+    Promise.all([api.day(date), api.history(addDays(date, -120), addDays(start, 6))]).then(
       ([d, w]) => {
         setDay(d);
-        setWeek(new Map(w.map((x) => [x.date, x])));
+        setHist(new Map(w.map((x) => [x.date, x])));
         setError('');
       },
       (e) => setError(errorText(e)),
@@ -50,7 +53,23 @@ export function Today(props: { date: string; setDate: (d: string) => void }) {
   }, [date, start]);
   useEffect(load, [load]);
 
+  // Show the floating summary once most of the calorie tile has scrolled away.
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setIsland(e.intersectionRatio < 0.5 && e.boundingClientRect.top < 80), {
+      threshold: [0, 0.25, 0.5, 0.75, 1],
+      rootMargin: '-72px 0px 0px 0px', // the sticky top bar covers this much
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [day !== null]);
+
   const t = today();
+  // Consecutive logged days ending on the shown date (or the day before, if it's still empty).
+  let streak = 0;
+  for (let d = hist.has(date) ? date : addDays(date, -1); hist.has(d); d = addDays(d, -1)) streak++;
+  const trend = Array.from({ length: 7 }, (_, i) => hist.get(addDays(date, i - 6))?.kcal ?? 0);
 
   return (
     <div class="today">
@@ -82,7 +101,7 @@ export function Today(props: { date: string; setDate: (d: string) => void }) {
         <div class="week-days">
           {Array.from({ length: 7 }, (_, i) => {
             const d = addDays(start, i);
-            const total = week.get(d)?.kcal ?? 0;
+            const total = hist.get(d)?.kcal ?? 0;
             return (
               <button class={`wday${d === date ? ' on' : ''}${d === t ? ' is-today' : ''}`} onClick={() => setDate(d)} aria-label={prettyDate(d)}>
                 <span class="wd-name">{parseDate(d).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
@@ -102,7 +121,34 @@ export function Today(props: { date: string; setDate: (d: string) => void }) {
       {error && <p class="error">{error}</p>}
       {day && (
         <>
-          <CaloriesTile totals={day.totals} goals={day.goals} onLog={() => setAdding(mealForNow())} />
+          <div ref={heroRef}>
+            <CaloriesTile
+              totals={day.totals}
+              goals={day.goals}
+              items={day.entries.length}
+              streak={streak}
+              trend={trend}
+              onLog={() => setAdding(mealForNow())}
+            />
+          </div>
+          <button
+            class={`island${island ? ' show' : ''}`}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-hidden={!island}
+            tabIndex={island ? 0 : -1}
+          >
+            <MiniRing value={day.totals.kcal} goal={day.goals.kcal} size={26} />
+            <span class="island-text">
+              <b>{kcal(Math.abs(day.goals.kcal - day.totals.kcal))}</b> {day.totals.kcal <= day.goals.kcal ? 'kcal left' : 'kcal over'}
+            </span>
+            <span class="island-macros">
+              {MACROS.map((m) => (
+                <span class={`im ${m.key}`}>
+                  <i style={{ width: `${Math.min(day.totals[m.key] / Math.max(day.goals[m.key], 1), 1) * 100}%` }} />
+                </span>
+              ))}
+            </span>
+          </button>
           <div class="macro-row">
             {MACROS.map((m) => (
               <MacroTile kind={m.key} label={m.label} value={day.totals[m.key]} goal={day.goals[m.key]} />
@@ -131,6 +177,11 @@ export function Today(props: { date: string; setDate: (d: string) => void }) {
                       <Plus />
                     </button>
                   </header>
+                  {items.length === 0 && (
+                    <button class="meal-empty" onClick={() => setAdding(meal.id)}>
+                      <Plus /> Add food
+                    </button>
+                  )}
                   {items.length > 0 && (
                     <ul class="entries">
                       {items.map((e) => (
