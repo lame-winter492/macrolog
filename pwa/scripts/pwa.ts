@@ -53,7 +53,7 @@ export function macrologPwa(wasmVersion: string, foodsVersion: string): Plugin {
         .filter((entry) => entry.isFile() && !entry.name.endsWith('.map'))
         .map((entry) => `${assetsDir}/${entry.name}`).sort();
       const precache = [
-        'index.html', 'manifest.webmanifest', 'icon.svg', ...icons.map(file), ...assets,
+        'index.html', 'manifest.webmanifest', 'icon.svg', 'phosphor-icons-LICENSE.txt', ...icons.map(file), ...assets,
         `macrolog.wasm?v=${wasmVersion}`, `foods.bin?v=${foodsVersion}`,
       ];
       const worker = readFileSync(resolve(source, 'sw.js'), 'utf8');

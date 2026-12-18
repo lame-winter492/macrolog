@@ -396,3 +396,25 @@ dialog.overlay.ask { z-index: 30; }
   .btn, .box, .segments, .check input, .choices input, .toast, .sheet, .ask-box, .menu, .calendar, .note { border: 1px solid CanvasText; }
   .segments input:checked + span, .calendar [aria-pressed='true'], .check input:checked { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
+
+/* WebKit should not select text or paint its blue tap overlay on button-like
+   surfaces. Normal copy, text inputs and explicit keyboard focus remain usable. */
+.web-pwa :where(button, select, option, summary, .box.select, .meal-pick, .check, .choices label,
+  .segments label, a.btn, a.ib, .bar a, .rail a, .tabs a, input[type="checkbox"], input[type="radio"]) {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.web-pwa .language-trigger {
+  width: 100%; min-width: 0; min-height: var(--control);
+  padding: 8px 36px 8px 12px; text-align: left; border-radius: inherit;
+}
+.web-pwa .language-trigger > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.web-pwa .language-trigger:active { background: var(--hover); }
+.web-pwa .language-menu button { justify-content: space-between; }
+.web-pwa .language-menu button[aria-checked='true'] { font-weight: 600; }
+.web-pwa .language-menu button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 899px) {
+  .web-pwa .language-trigger { min-height: 48px; padding: 9px 42px 9px 14px; font-size: 1rem; }
+}

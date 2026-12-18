@@ -18,3 +18,5 @@ Diary data stays in the browser's IndexedDB. Clearing the site's data deletes it
 Online barcode lookups still need a connection.
 
 Food database sources and attribution: [data/LICENSE-foods.md](data/LICENSE-foods.md).
+
+Interface icons: Phosphor Icons 2.1.1 (MIT). See [license](ui/public/phosphor-icons-LICENSE.txt).

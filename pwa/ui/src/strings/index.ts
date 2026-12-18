@@ -25,10 +25,14 @@ export function languagePref(): LanguagePref {
 /** The same rule is in index.html, which sets `lang` before anything is drawn. */
 const fromSystem = (): Lang => ((navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase().startsWith('de') ? 'de' : 'en');
 
+let selection = 0;
 export async function applyLanguage(pref: LanguagePref = languagePref()) {
+  const request = ++selection;
   localStorage.setItem(KEY, pref);
   const lang = pref === 'system' ? fromSystem() : pref;
-  t = await load[lang]();
+  const words = await load[lang]();
+  if (request !== selection) return;
+  t = words;
   setDateLanguage(t.locale);
   setWords(t.unit);
   document.documentElement.lang = lang; // api.ts sends it with every call
