@@ -71,22 +71,29 @@ main > .page { animation: content-in var(--menu) var(--ease); }
   }
   /* Reach a solid background before the tab pill ends; cover the home-indicator area. */
   .web-pwa .app:has(> .bar:not([hidden]))::after {
-    content: ''; position: fixed; inset: auto 0 0; z-index: 1;
+    content: ''; position: fixed; inset: auto 0 0; z-index: 3;
     height: var(--tab-fade-height); pointer-events: none;
     background: linear-gradient(to bottom, transparent 0, var(--page) 76px);
   }
   .web-pwa .page { padding-bottom: max(calc(96px + env(safe-area-inset-bottom)), var(--tab-fade-height)); }
-  .web-pwa .bar { isolation: isolate; z-index: 4; }
+  .web-pwa .bar {
+    inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    max-width: 500px;
+    isolation: isolate; z-index: 4;
+    border-radius: 17px; background: var(--surface);
+    box-shadow: 0 3px 12px rgb(0 0 0 / .11);
+  }
+  .web-pwa .bar a { border-radius: 11px; }
   .web-pwa .bar::before {
     content: ''; pointer-events: none; position: absolute; z-index: -1;
-    top: 5px; bottom: 5px; left: 5px; border-radius: 26px;
+    top: 5px; bottom: 5px; left: 5px; border-radius: 11px;
     width: calc((100% - 18px) / 5);
     background: var(--raised);
     transform: translateX(calc(var(--nav-index, 0) * (100% + 2px)));
     transition: transform 185ms var(--ease);
   }
   .web-pwa .bar a[aria-current] { background: transparent; }
-  .web-pwa .bar a:focus-visible { outline-offset: -2px; border-radius: 26px; }
+  .web-pwa .bar a:focus-visible { outline-offset: -2px; }
 }
 
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 40px; margin-bottom: 24px; }
