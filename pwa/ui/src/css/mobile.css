@@ -150,6 +150,38 @@ html.native-mobile, .native-mobile body,
     grid-template-columns: minmax(0, 1fr) minmax(0, 52%); column-gap: 12px;
   }
 }
+/* One motion vocabulary for touch controls. The anchored sheet keeps its own
+   bottom transition; popovers grow from their trigger, not the page center. */
+@media (max-width: 899px) {
+  :is(.native-mobile, .web-pwa) { --control-morph: 210ms; }
+  :is(.native-mobile, .web-pwa) :is(.menu, .calendar):popover-open { animation: none; }
+  :is(.native-mobile, .web-pwa) :is(.menu, .calendar)[data-placed]:popover-open {
+    transform-origin: var(--pop-anchor-x, center) var(--pop-anchor-y, top);
+    animation: touch-pop-morph var(--control-morph) var(--ease) both;
+  }
+  :is(.native-mobile, .web-pwa) :is(.btn, .ib) {
+    transition-property: background-color, color, transform, opacity, border-radius;
+    transition-duration: var(--control-morph);
+  }
+  :is(.native-mobile, .web-pwa) .btn:active:not(:disabled) { border-radius: 11px; }
+  :is(.native-mobile, .web-pwa) .btn.primary:active:not(:disabled) { border-radius: 13px; }
+  :is(.native-mobile, .web-pwa) .ib:not(.meal-add):active:not(:disabled) { border-radius: 9px; }
+  :is(.native-mobile, .web-pwa) .segments span {
+    transition-property: background-color, color, border-radius, box-shadow;
+    transition-duration: var(--control-morph);
+  }
+  :is(.native-mobile, .web-pwa) .segments input:checked + span { border-radius: 13px; }
+  :is(.native-mobile, .web-pwa) .amount-chips button {
+    transition-property: background-color, color, border-radius, box-shadow;
+    transition-duration: var(--control-morph);
+  }
+  :is(.native-mobile, .web-pwa) .amount-chips button.on { border-radius: 15px; }
+}
+@keyframes touch-pop-morph {
+  from { opacity: 0; transform: translateY(var(--pop-travel, -5px)) scale(.95, .88); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (max-width: 479px) {
   :is(.native-mobile, .web-pwa) .foods .page-head .scan { width: 44px; height: 44px; padding: 0; }
 }

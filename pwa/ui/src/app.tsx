@@ -132,6 +132,8 @@ function Shell(props: { route: string }) {
   useSettings(); // a changed unit or hidden number redraws the whole page
   const section = sectionOf(route);
   const main = useRef<HTMLElement>(null);
+  const tabSeat = useRef<HTMLSpanElement>(null);
+  const previousTab = useRef(section);
   const openModals = modals.use();
   const lastRoute = useRef(route);
 
@@ -151,6 +153,18 @@ function Shell(props: { route: string }) {
       { duration: 185, easing: EASE });
     return () => slide.cancel();
   }, [route, section, phone]);
+
+  useLayoutEffect(() => {
+    const changed = previousTab.current !== section;
+    previousTab.current = section;
+    if (!__PWA__ || !phone || !changed || reducedMotion()) return;
+    const pulse = tabSeat.current?.animate([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.13, .94)', offset: .46 },
+      { transform: 'scale(1)' },
+    ], { duration: 230, easing: EASE });
+    return () => pulse?.cancel();
+  }, [phone, section]);
 
   useEffect(() => {
     if (!nativeMobile) return;
@@ -254,6 +268,7 @@ function Shell(props: { route: string }) {
 
       {!nativeMobile && <nav class="bar" aria-label={t.nav.label} hidden={openModals.length > 0}
         style={__PWA__ ? { '--nav-index': MOBILE_TABS.findIndex((tab) => tab.id === section) } : undefined}>
+        {__PWA__ && <span class="bar-seat-track" aria-hidden="true"><span ref={tabSeat} class="bar-seat" /></span>}
         {MOBILE_TABS.map((n) => <BarLink key={n.id} n={n} on={section === n.id} />)}
       </nav>}
 

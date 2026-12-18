@@ -495,7 +495,7 @@ export function CalendarButton(props: {
             max={props.max}
             onPick={(d) => {
               pop.current!.hidePopover();
-              button.current?.focus();
+              button.current?.focus({ preventScroll: true });
               props.onPick(d);
             }}
           />
