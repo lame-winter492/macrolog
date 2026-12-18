@@ -66,7 +66,18 @@ main > .page { animation: content-in var(--menu) var(--ease); }
   }
   .bar a[aria-current] { color: var(--ink); font-weight: 600; background: var(--hover); }
   .bar a:active { transform: scale(.94); }
-  .web-pwa .bar { isolation: isolate; }
+  .web-pwa .app {
+    --tab-fade-height: calc(88px + max(8px, env(safe-area-inset-bottom)));
+  }
+  /* Let scrolling content disappear gradually behind the floating tabs, not over them. */
+  .web-pwa .app:has(> .bar:not([hidden]))::after {
+    content: ''; position: fixed; inset: auto 0 0; z-index: 1;
+    height: var(--tab-fade-height); pointer-events: none;
+    background: linear-gradient(to bottom, transparent,
+      color-mix(in srgb, var(--page) 64%, transparent) 46%, var(--page) 82%);
+  }
+  .web-pwa .page { padding-bottom: max(calc(96px + env(safe-area-inset-bottom)), var(--tab-fade-height)); }
+  .web-pwa .bar { isolation: isolate; z-index: 2; }
   .web-pwa .bar::before {
     content: ''; pointer-events: none; position: absolute; z-index: -1;
     top: 5px; bottom: 5px; left: 5px; border-radius: 26px;
