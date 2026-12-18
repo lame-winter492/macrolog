@@ -1,0 +1,117 @@
+/* Trends. docs/redesign/DESIGN.md §5. */
+.trends .page-head .field { min-width: 132px; }
+.say { margin: 4px 0 24px; max-width: 64ch; text-wrap: pretty; }
+.tabs + .say { margin-top: 24px; }
+.month-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-top: 24px; }
+.month-head .steps { display: flex; gap: 4px; }
+.month-head .ib:disabled { opacity: .35; pointer-events: none; }
+
+.intake-summary { background: var(--surface); border-radius: 18px; padding: 18px; margin: 12px 0 16px; }
+.intake-average { display: grid; gap: 10px; }
+.intake-average strong { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.intake-average small { color: var(--ink-2); font-size: 1.125rem; font-weight: 400; font-stretch: 100%; }
+.intake-stats { display: flex; align-items: flex-start; gap: 12px; }
+.intake-average + .intake-stats { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 12px; }
+.intake-stats > div { flex: 1; min-width: 0; }
+.intake-stats dt { color: var(--ink-3); font-size: .75rem; line-height: 1rem; }
+.intake-stats dd { margin: 5px 0 0; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+.intake-summary > p { margin-top: 12px; }
+.month-grid { display: grid; }
+.calendar-cloth { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-content: start; padding: 14px; border-radius: 18px; background: var(--surface); }
+.calendar-cloth .wd { min-height: 24px; text-align: center; }
+.day-cell { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 88px; padding: 6px 2px; text-decoration: none; color: var(--ink-2); border-radius: 10px; transition: background var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.day-cell > span:first-child { display: grid; place-items: center; width: 24px; height: 24px; font-size: .8125rem; }
+.day-cell.out { opacity: .45; }
+.day-cell.today > span:first-child { color: var(--action-ink); background: var(--action); border-radius: 50%; font-weight: 600; }
+.day-cell:hover { background: var(--hover); }
+.day-cell:active { transform: scale(.95); }
+.intake-bar { position: relative; display: block; width: 70%; max-width: 28px; height: 44px; background: var(--raised); border-radius: 6px; overflow: hidden; }
+.intake-bar.future { background: transparent; }
+.intake-bar i { position: absolute; inset: auto 0 0; }
+.intake-fill { background: var(--dial-fill); border-radius: 5px 5px 0 0; opacity: .84; transition: height var(--weave) var(--ease); }
+.intake-excess { background: var(--dial-over); border-radius: 5px 5px 0 0; transition: height var(--weave) var(--ease), bottom var(--weave) var(--ease); }
+.intake-goal { height: 1px; background: var(--ink-2); opacity: .9; z-index: 1; }
+.intake-bar.partial :is(.intake-fill, .intake-excess) { opacity: .4; }
+.intake-key { width: 12px; height: 10px; border-radius: 3px; flex: none; }
+.intake-key.target-key { height: 1px; background: var(--ink-2); }
+.intake-key.over-key { background: var(--dial-over); }
+.intake-key.partial-key { background: var(--ink-3); opacity: .5; }
+.cell-tip {
+  visibility: hidden; opacity: 0; position: absolute; bottom: calc(100% - 22px); left: 50%; transform: translateX(-50%); z-index: 3;
+  white-space: nowrap; pointer-events: none; transition: opacity var(--fast) var(--ease);
+}
+.cell-tip span { display: block; }
+.day-cell:nth-child(7n + 1) .cell-tip, .week-run .cell-tip { left: 0; transform: none; }
+.day-cell:nth-child(7n) .cell-tip, .week-run .cell-tip.end { left: auto; right: 0; transform: none; }
+:is(.day-cell, .week-run > div):hover .cell-tip, .day-cell:focus-visible .cell-tip { visibility: visible; opacity: 1; }
+@media (hover: none) { .cell-tip { display: none; } }
+.trends .legend-row { margin: 12px 0 18px; justify-content: center; gap: 8px 14px; }
+.week-table { width: 100%; }
+.week-table thead th { white-space: nowrap; font-weight: 400; }
+@media (min-width: 900px) { .intake-summary, .month-grid, .week-run, .trends .trend-details, .trends .legend-row { max-width: 820px; } }
+@media (max-width: 899px) {
+  .intake-summary { padding: 16px; }
+  .calendar-cloth { padding: 8px; gap: 3px; }
+  .day-cell { min-height: 67px; gap: 3px; padding: 3px 1px; }
+  .day-cell .intake-bar { height: 34px; }
+  .week-table { font-size: .8125rem; }
+  .week-table :is(th, td) + * { padding-left: 8px; }
+  .week-table thead th { white-space: normal; }
+}
+.week-run { display: flex; align-items: flex-start; min-height: 120px; background: var(--surface); padding: 14px 12px; border-radius: 18px; }
+.week-run > div { position: relative; flex: 1; min-width: 0; padding-bottom: 24px; }
+.week-run .intake-bar { width: 100%; max-width: none; height: 150px; border-radius: 4px; }
+.week-run small { position: absolute; bottom: 0; left: 0; font-size: 0.75rem; line-height: 1rem; color: var(--ink-3); white-space: nowrap; }
+.week-run .last-tick { left: auto; right: 0; }
+.week-run .cell-tip { bottom: calc(100% - 16px); }
+.trend-details { margin-top: 16px; border-top: 1px solid var(--rule-field); }
+.trend-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; cursor: pointer; list-style: none; }
+.trend-details > summary::-webkit-details-marker { display: none; }
+.trend-details > summary .icon { color: var(--ink-3); transition: transform var(--fast) var(--ease); }
+.trend-details[open] > summary .icon { transform: rotate(180deg); }
+.trend-details[open] > table { animation: content-in var(--menu) var(--ease); }
+.nutrient-more-title { margin: 20px 0 8px; }
+
+/* ---- weight ---- */
+.weight-top { margin: 24px 0 20px; }
+.weight-top .plan-figure { margin-bottom: 10px; }
+.weight-chart { position: relative; touch-action: pan-y; border-radius: 4px; }
+.weight-chart svg { display: block; overflow: visible; }
+.weight-chart .tip { position: absolute; white-space: nowrap; pointer-events: none; }
+.grid-line { stroke: var(--rule); stroke-width: 1; }
+.thread-line { stroke: var(--warp); stroke-width: 1; }
+.base-line { stroke: var(--rule-strong); stroke-width: 1; }
+.goal-line { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.weight-chart text { font-size: 12px; fill: var(--ink-3); }
+.weight-chart .goal-text { fill: var(--ink-2); paint-order: stroke; stroke: var(--page); stroke-width: 4px; stroke-linejoin: round; }
+.weighed { fill: var(--ink-3); opacity: .45; }
+.trend-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cross { stroke: var(--ink-3); stroke-width: 1; }
+.here { fill: var(--ink); stroke: var(--page); stroke-width: 2; }
+.chart-hint { margin-top: 8px; }
+.weight-grid { display: grid; gap: 0 64px; align-items: start; }
+@media (min-width: 900px) { .weight-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.line-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: start; margin-top: 12px; }
+.line-form > .btn { margin-top: 22px; }
+.weigh-list { margin-top: 24px; width: 100%; }
+.weigh-list thead th { font-weight: 400; }
+.section > h2 + .weigh-list { margin-top: 12px; }
+.weigh-list .end { width: 40px; padding: 2px 0; text-align: right; }
+.weigh-list .end .ib { margin-right: -8px; vertical-align: middle; }
+
+/* ---- nutrients ---- */
+.nutrient-table { width: 100%; }
+.nutrient-table :is(.ref, .known), .nutrient-table thead th:nth-child(n + 3) { padding-left: 40px; }
+.nutrient-table td.num { width: 140px; }
+.short-of { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; line-height: 1.125rem; margin-top: 2px; }
+.nutrient-table .micro > tr:first-child > th { padding-top: 28px; font-weight: 600; }
+@media (max-width: 699px) {
+  .nutrient-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .nutrient-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .nutrient-table tbody tr > :is(th, td) { border: 0; padding: 0; width: auto; }
+  .nutrient-table :is(.ref, .known) { grid-column: 1 / -1; padding: 0; font-size: 0.8125rem; line-height: 1.125rem; }
+  .nutrient-table tr.sub { padding-left: 16px; }
+  .nutrient-table tbody tr.sub > th { padding: 0; }
+  .nutrient-table .micro > tr:first-child { padding-top: 28px; }
+  .nutrient-table .micro > tr:first-child > th { padding: 0; }
+}

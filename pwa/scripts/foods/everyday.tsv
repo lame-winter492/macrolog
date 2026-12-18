@@ -1,0 +1,290 @@
+# BLS foods most people log, most likely first. Order breaks ties in search.
+# code	German name in BLS (the build stops if it differs)	our own extra search words, ; between	fdc_id whose piece weights are used as portions
+F110100	Apfel roh	Äpfel	2709215
+F503100	Banane roh		2709224
+F130100	Birne roh		2709254
+F603100	Orange roh	Apfelsine	2709171
+F606100	Mandarine roh	Clementine;Tangerine	2709164
+F310100	Weintraube roh	Trauben;Weintrauben;Grapes	2709237
+F301100	Erdbeere roh		2709283
+F302100	Himbeere roh
+F304100	Heidelbeere roh	Blaubeere;Blaubeeren	2709275
+F303100	Brombeere roh
+F514100	Kiwi roh		2709239
+F516100	Mango roh		2709242
+F501100	Ananas roh
+F535100	Wassermelone roh
+F533100	Honigmelone roh	Melone;Melon
+F502100	Avocado roh		2709223
+F601100	Zitrone roh		2709168
+F602100	Limette roh
+F604100	Grapefruit roh	Pampelmuse	2709165
+F203100	Pfirsich roh		2709249
+F202100	Nektarine roh		2709245
+F220100	Pflaume roh		2709265
+F223100	Zwetschge roh	Zwetschke
+F201100	Aprikose roh	Marille	2709221
+F211100	Süßkirsche roh	Kirsche;Kirschen;Cherry	2709231
+F506100	Granatapfel roh
+F505100	Feige roh		2709235
+F504100	Dattel roh
+F517100	Papaya roh
+F508100	Maracuja/Passionsfrucht, roh
+F507100	Kaki roh	Sharon
+G561100	Tomate roh	Tomaten	2709719
+G520100	Gurke roh	Salatgurke;Schlangengurke	2709784
+G543100	Gemüsepaprika rot, roh	Paprika;Paprika rot;Red pepper;Bell pepper	2709799
+G542100	Gemüsepaprika gelb, roh	Paprika gelb;Yellow pepper	2709799
+G541100	Gemüsepaprika grün, roh	Paprika grün;Green pepper	2709799
+G620100	Karotte/Möhre, roh	Möhren;Karotten;Mohrrübe	2709660
+G480100	Speisezwiebel roh	Zwiebel;Zwiebeln	2709795
+G482100	Frühlingszwiebel/Lauchzwiebel, roh	Spring onion;Scallion
+G490100	Knoblauch roh		2709786
+G312100	Broccoli roh	Brokkoli
+G312132	Broccoli gekocht	Brokkoli gekocht
+G311100	Blumenkohl roh	Karfiol
+G582100	Zucchini roh	Courgette	2709808
+G510100	Aubergine roh	Melanzani;Eggplant
+G211100	Spinat roh	Blattspinat
+G105100	Kopfsalat roh	Salat;Grüner Salat;Lettuce
+G103100	Eisbergsalat roh	Salat
+G104100	Feldsalat/Rapunzel, roh	Nüsslisalat;Vogerlsalat
+G130100	Rucola roh	Rauke;Arugula
+G331100	Kohlrabi roh
+G342100	Weißkohl roh	Kraut;Weißkraut
+G341100	Rotkohl roh	Blaukraut
+G332100	Rosenkohl roh
+G321100	Chinakohl roh
+G324100	Pak Choi roh
+G450100	Spargel roh
+G691100	Radieschen roh		2709803
+G613100	Rote Rübe/Rote Bete, roh	Rote Beete;Rote Bete;Beetroot
+G581000	Kürbis Hokkaido (C. maxima) roh	Hokkaidokürbis
+G470100	Porree/Lauch, roh
+G345100	Sauerkraut abgetropft, roh
+G520802	Gurke gesäuert (Gewürzgurke) abgetropft	Saure Gurke;Essiggurke;Gherkin;Pickle
+G570902	Zuckermais Konserve, abgetropft	Mais;Dosenmais;Corn;Canned corn
+G570132	Zuckermais gekocht	Maiskolben;Corn on the cob
+G760132	Erbse grün, gekocht	Erbsen gekocht
+G760100	Erbse grün, roh	Erbsen;Peas
+G710132	Bohne grün, gekocht	Grüne Bohnen;Buschbohnen;Green beans
+K701100	Champignon roh	Champignons;Pilze;Mushrooms	2709793
+K110132	Kartoffel geschält, gekocht	Kartoffel;Kartoffeln;Salzkartoffeln;Boiled potatoes	2709385
+K120134	Kartoffel ungeschält, gekocht	Pellkartoffeln;Potatoes boiled in skin	2709385
+K110100	Kartoffel geschält, roh	Kartoffeln roh;Raw potatoes
+K120164	Kartoffel ungeschält, gebacken	Ofenkartoffel;Baked potato
+K420100	Batate/Süßkartoffel, roh	Süßkartoffeln
+K420162	Batate/Süßkartoffel, gebacken	Süßkartoffel Ofen
+X654042	Pommes frites	Pommes;Fritten;French fries;Fries
+K130262	Pommes frites tiefgefroren, gebacken	Backofenpommes;Ofenpommes;Oven fries
+X651063	Bratkartoffeln aus rohen Kartoffeln, mit Zwiebeln	Bratkartoffeln;Fried potatoes
+X635053	Kartoffelbrei mit Milch 3,5 % Fett	Kartoffelpüree;Kartoffelstampf;Mashed potatoes
+X1A2020	Kartoffelsalat mit Mayonnaise
+X1A2010	Kartoffelsalat mit Marinade (Gemüsebrühe)
+X655022	Kartoffelpuffer/Reibekuchen, gebraten	Reiberdatschi
+X640053	Kartoffelgratin
+C352032	Reis poliert, gekocht	Reis;Reis gekocht;Weißer Reis;Rice;Cooked rice
+C352000	Reis poliert, roh	Reis;Reis roh;Basmati;Basmatireis;Jasminreis;Reis trocken;Uncooked rice
+C351032	Reis unpoliert, gekocht	Vollkornreis;Naturreis;Brauner Reis;Brown rice cooked
+C351000	Reis unpoliert, roh	Vollkornreis;Naturreis;Brauner Reis
+E401032	Teigwaren eifrei, gekocht	Nudeln;Nudeln gekocht;Spaghetti;Penne;Pasta;Cooked pasta;Noodles
+E401000	Teigwaren eifrei, roh	Nudeln;Nudeln roh;Nudeln trocken;Spaghetti;Penne;Pasta;Dry pasta
+E432032	Eierteigwaren gekocht	Eiernudeln;Bandnudeln;Egg noodles
+E500032	Vollkornteigwaren eifrei, gekocht	Vollkornnudeln;Vollkornnudeln gekocht;Wholemeal pasta
+E510000	Vollkornteigwaren eifrei, roh	Vollkornnudeln;Vollkornnudeln roh;Wholemeal pasta
+C559032	Reisnudeln gekocht	Glasnudeln;Asianudeln
+C119232	Couscous (Hartweizen) gekocht
+C119200	Couscous (Hartweizen) roh
+C119132	Bulgur (Hartweizen) gekocht
+C118032	Quinoa weiß, gekocht
+C118000	Quinoa weiß, roh
+C133000	Hafer Flocken	Haferflocken;Haferflocken zart;Haferflocken kernig;Oats;Oatmeal;Rolled oats
+X9A2120	Porridge ungesüßt, mit Wasser	Haferbrei;Oatmeal
+C138000	Hafer Kleie	Haferkleie;Oat bran
+C512300	Müslimischung mit Trockenfrüchten, ungesüßt	Müsli;Muesli
+X0A3000	Knuspermüsli (Granola) gesüßt, gebacken	Granola;Knuspermüsli
+C515400	Cornflakes ungesüßt
+C515000	Cornflakes gesüßt
+C532700	Reiswaffeln ungesalzen
+C214100	Weizen Mehl, Type 405	Mehl;Weizenmehl;Flour;Wheat flour
+C211000	Weizen Vollkornmehl	Vollkornmehl;Weizenvollkornmehl
+C234000	Dinkel Mehl, Type 630	Dinkelmehl;Spelt flour
+H730132	Linse reif, gekocht	Linsen;Linsen gekocht;Cooked lentils
+H725100	Linse reif	Linsen;Linsen getrocknet;Lentils
+H730000	Linse rot reif	Rote Linsen;Red lentils
+H730902	Linse reif, Konserve, abgetropft	Linsen;Linsen Dose;Canned lentils
+G770432	Kichererbse reif, gekocht	Kichererbsen;Chickpeas
+H720902	Kichererbse reif, Konserve, abgetropft	Kichererbsen;Kichererbsen Dose;Chickpeas;Canned chickpeas
+H742902	Kidneybohne reif, Konserve, abgetropft	Kidneybohnen;Kidneybohnen Dose;Kidney beans
+B101000	Vollkornbrot	Brot;Bread
+B251000	Weizenmischbrot	Brot;Mischbrot;Graubrot;Bread
+B271000	Roggenmischbrot	Mischbrot
+B311000	Weizenbrot/Weißbrot	Weißbrot;White bread
+B221000	Roggenbrot
+B121000	Roggenvollkornbrot	Schwarzbrot
+B111000	Weizenvollkornbrot
+B710500	Dinkelbrot
+B881100	Eiweißbrot/Proteinbrot	Eiweißbrot
+B314000	Weizentoastbrot/Buttertoastbrot	Toast;Toastbrot;White toast
+B111200	Weizenvollkorntoastbrot	Vollkorntoast;Wholemeal toast
+B781200	Weizenbaguette	Baguette
+B782100	Weizenfladenbrot	Fladenbrot
+B511000	Weizenbrötchen	Brötchen;Semmel;Schrippe;Weckle;Bread roll;Roll
+B411000	Weizenvollkornbrötchen	Vollkornbrötchen;Vollkornsemmel
+B591000	Mehrkornbrötchen	Körnerbrötchen
+B723000	Laugengebäck mit Hagelsalz	Brezel;Breze;Laugenbrezel;Laugenbrötchen;Laugenstange;Pretzel
+D771600	Croissant (Hefeblätterteig/Plunderteig)	Croissant;Hörnchen
+B6A2000	Roggenknäckebrot	Knäckebrot;Crispbread
+C353100	Wildreis roh
+B780500	Pumpernickel
+M111300	Vollmilch frisch, 3,5 % Fett, pasteurisiert	Milch;Frischmilch;Milk
+M111200	Milch fettarm, frisch, 1,5 % Fett, pasteurisiert	Milch;Fettarme Milch;Milk;Semi-skimmed milk;Low-fat milk
+M113300	H-Vollmilch 3,5 % Fett, ultrahocherhitzt	H-Milch
+M113200	H-Milch fettarm, 1,5 % Fett, ultrahocherhitzt	H-Milch
+M111100	Milch entrahmt, frisch, höchstens 0,1 % Fett, pasteurisiert	Magermilch;Skimmed milk
+C660000	Haferdrink ungesüßt	Hafermilch;Oat milk
+H841100	Sojadrink ungesüßt	Sojamilch;Soy milk
+H800000	Mandeldrink ungesüßt	Mandelmilch;Almond milk
+M150000	Buttermilch
+M130300	Kefir mind. 3,5 % Fett
+M141300	Joghurt mild, mind. 3,5 % Fett	Joghurt;Naturjoghurt;Yoghurt;Plain yogurt
+M141200	Joghurt fettarm, mind. 1,5 % bis max. 1,8 % Fett	Joghurt 1,5
+M141500	Sahnejoghurt mind. 10 % Fett	Griechischer Joghurt;Joghurt griechischer Art;Greek yogurt;Greek style yogurt
+M241300	Joghurt mild, max. 3,8 % Fett, mit Fruchtzubereitung, gesüßt	Fruchtjoghurt;Fruit yogurt
+H844000	Soja-Joghurtalternative ungesüßt	Sojajoghurt;Soy yogurt
+M710800	Frischkäsezubereitung Natur, mind. 60 % Fett i. Tr.	Frischkäse;Doppelrahmfrischkäse;Cream cheese
+M710100	Skyr, Frischkäse < 10 % Fett i. Tr.
+M713100	Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr.	Quark;Topfen;Curd cheese
+M713300	Speisequark Halbfettstufe, 20 % Fett i. Tr.	Quark;Quark 20 %
+M713500	Speisequark Fettstufe, 40 % Fett i. Tr.	Quark;Quark 40 %;Sahnequark
+M711300	Körniger Frischkäse mind. 20 % Fett i. Tr.	Hüttenkäse
+M711100	Körniger Frischkäse < 10 % Fett i. Tr.	Hüttenkäse light;Magerer Hüttenkäse
+M402600	Gouda 48 % Fett i. Tr.	Käse;Käse Scheibe;Cheese
+M304600	Emmentaler mind. 45 % Fett i. Tr.	Käse;Cheese
+M401600	Edamer mind. 45 % Fett i. Tr.
+M501700	Butterkäse mind. 50 % Fett i. Tr.	Käse
+M403600	Tilsiter mind. 45 % Fett i. Tr.
+M032100	Mozzarella mind. 45 % Fett i. Tr.
+M012200	Feta mind. 45 % Fett i. Tr.	Schafskäse;Hirtenkäse
+M306400	Parmesan mind. 30 % Fett i. Tr.	Parmigiano
+M602600	Camembert mind. 45 % Fett i. Tr.
+M601600	Brie mind. 45 % Fett i. Tr.
+M302600	Bergkäse mind. 45 % Fett i. Tr.
+M173800	Schlagsahne mind. 30 % Fett	Sahne;Obers;Rahm;Whipping cream;Cream
+M172500	Sauerrahm/Saure Sahne, mind. 10 % Fett	Saure Sahne
+M172700	Sauerrahm/Schmand, mind. 20 % Fett
+M172900	Sauerrahm/Creme fraiche, 40 % Fett	Crème fraîche
+Q611000	Butter mild gesäuert	Butter
+Q400000	Pflanzenmargarine Vollfett, angereichert mit Vitaminen	Margarine
+Q120000	Olivenöl
+Q180000	Rapsöl/Rüböl	Rapsöl;Canola oil
+Q320000	Sonnenblumenöl
+Q550000	Kokosöl	Kokosfett;Coconut oil
+E111100	Hühnerei roh	Ei;Eier;Egg;Eggs	2707152
+E111132	Hühnerei gekocht	Ei gekocht;Gekochtes Ei;Frühstücksei;Boiled egg;Egg;Eggs	2707154
+E113100	Hühnerei Eiklar, roh	Eiweiß;Eiklar;Egg white	2707168
+E112100	Hühnerei Eigelb, roh	Eigelb;Egg yolk	2707172
+Y710142	Spiegelei gebraten	Fried egg
+Y720143	Rührei gebraten	Scrambled eggs
+V416100	Hähnchen Brustfilet, roh	Hähnchen;Hähnchenbrust;Hähnchenbrustfilet;Hühnerbrust;Huhn;Chicken
+V416182	Hähnchen Brustfilet, gebraten ohne Fett (Pfanne)	Hähnchen;Hähnchenbrust gebraten;Hähnchenbrustfilet gebraten;Chicken;Fried chicken breast
+V486100	Pute Brust, ohne Haut, roh	Pute;Putenbrust;Putenschnitzel;Putenbrustfilet;Turkey
+V486172	Pute Brust, ohne Haut, gegrillt	Pute;Putenbrust gegrillt;Turkey
+U010100	Rind Hackfleisch, roh	Rinderhackfleisch;Rinderhack;Hackfleisch;Hack;Minced beef;Ground beef;Mince
+U050100	Rind/Schwein, Hackfleisch gemischt, roh	Gemischtes Hackfleisch;Gemischtes Hack;Hackfleisch;Hack;Mince
+U020100	Schwein Hackfleisch, roh	Schweinehackfleisch;Minced pork;Ground pork
+U216100	Rind Filetsteak roh	Rindersteak;Rinderfilet;Steak;Beef steak
+U131182	Rind Steak (Rücken) gebraten ohne Fett (Pfanne)	Rindersteak gebraten;Steak;Beef steak
+U221100	Rind Roastbeef (Rücken) roh	Roastbeef
+U611100	Schwein Filet/Lende, roh	Schweinefilet;Schweinelende;Pork fillet;Pork tenderloin
+U624100	Schwein Kotelett (Rücken/caudal) roh	Schweinekotelett;Pork chop
+Y332132	Schweineschnitzel paniert, gebraten	Schnitzel;Schweineschnitzel
+Y231322	Wiener Schnitzel gebraten	Schnitzel
+W424000	Schwein Kochschinken, Kochpökelware	Schinken;Kochschinken;Gekochter Schinken;Ham;Cooked ham
+W442000	Schwarzwälder Schinken, Rohpökelware, geräuchert	Schinken;Schwarzwälder Schinken
+W441000	Parmaschinken	Prosciutto
+W415000	Schwein Frühstücksspeck, Rohpökelware, geräuchert	Bacon;Speck;Frühstücksspeck
+W561000	Putenbrust, Kochpökelware, geräuchert	Putenaufschnitt
+W140000	Salami	Salami
+W211200	Wiener Würstchen	Wiener;Wurst;Würstchen;Frankfurter;Sausage
+Y021312	Bratwurst gebraten	Bratwurst;Grillwurst;Wurst
+W327000	Leberwurst einfach	Leberwurst
+W256100	Leberkäse	Fleischkäse
+W234000	Fleischwurst	Wurst
+T410100	Lachs roh	Lachsfilet
+T410082	Lachs gebraten ohne Fett (Pfanne)	Lachsfilet gebraten;Fried salmon
+T410600	Lachs geräuchert (Räucherlachs)	Räucherlachs;Smoked salmon
+T121100	Thunfisch roh
+T753100	Garnele/Granat/Krabbe, roh	Garnelen;Shrimps;Scampi;Krabben;Shrimp;Prawns
+T930162	Fischstäbchen (Alaska-Seelachs) paniert, tiefgefroren, gebraten ohne Fett (Ofen)	Fischstäbchen;Fish fingers;Fish sticks
+T422600	Forelle geräuchert
+T103100	Matjeshering mild gesalzen	Matjes
+H861000	Tofu
+H110800	Erdnussmus
+H880200	Erdnussbutter/Erdnusscreme
+S145000	Nuss-Nougat-Creme	Nutella;Nussnougatcreme;Schokocreme;Chocolate spread;Hazelnut spread
+S132000	Konfitüre extra	Marmelade;Konfitüre;Jam
+S120000	Honig
+S151100	Ahornsirup
+S111000	Zucker weiß (Raffinadezucker/Weißzucker)	Zucker;Haushaltszucker;Sugar
+H210100	Mandel süß	Mandeln;Mandel;Almonds	2707489
+H120100	Walnuss	Walnüsse;Walnut	2707531
+H130100	Haselnuss	Haselnüsse
+H170100	Cashewkern	Cashewkerne;Cashews
+H110600	Erdnuss geröstet	Erdnüsse;Erdnuss;Peanuts
+H250100	Pistazie	Pistazien
+H430100	Sonnenblumenkern	Sonnenblumenkerne;Sunflower seeds
+H310100	Kürbiskern	Kürbiskerne
+H410100	Leinsamen
+H480100	Chia-Samen	Chiasamen;Chia seeds
+S530000	Milchschokolade	Schokolade;Chocolate
+S570000	Bitterschokolade	Zartbitterschokolade;Dunkle Schokolade;Dark chocolate
+D630400	Butterkekse/Butterplätzchen (Mürbeteig)	Kekse;Keks;Butterkeks;Plätzchen;Biscuits;Cookies
+D480200	Käsekuchen/Quarkkuchen (Mürbeteig)	Käsekuchen;Cheesecake
+S361000	Fruchtgummi (Gummibonbon)	Gummibärchen;Weingummi;Gummy bears;Gummies
+K280100	Kartoffelchips/Stapelchips, diverse Sorten	Chips
+S241000	Vanilleeis	Eis;Eiscreme;Ice cream
+S230000	Rahmeis/Sahneeis	Eis;Ice cream
+X912033	Pizza Margherita (mit Tomatensauce, Mozzarella)	Pizza
+X914133	Pizza Salame (mit Tomatensauce, Mozzarella, Salami, Oliven, Peperoni)	Pizza;Pizza Salami
+Y921062	Döner Kebab, Fladenbrot gefüllt mit Grillfleisch (Kalb/Rind), Rohkost und Sauce	Döner
+Y921162	Döner Kebab, Fladenbrot gefüllt mit Grillfleisch (Geflügel), Rohkost und Sauce	Döner;Hähnchendöner
+Y911060	Hamburger	Burger
+Y911160	Cheeseburger
+Y943032	Currywurst mit Curryketchup
+X730033	Lasagne al forno, Teigwaren geschichtet mit Bechamel- und Bologneser Sauce, mit Käse überbacken	Lasagne
+X740433	Eierteigwaren mit Bologneser Sauce	Spaghetti Bolognese;Nudeln mit Bolognese;Spaghetti bolognese
+Y036122	Frikadellen gebraten	Frikadelle;Bulette;Fleischpflanzerl
+H960000	Hummus/Kichererbsenmus
+R141100	Tomatenketchup	Ketchup
+Q991000	Mayonnaise (Fertigprodukt)	Mayo;Mayonnaise
+R132000	Senf mittelscharf	Senf;Mustard
+R143000	Sojasauce/Sojasoße
+R160000	Tomatenmark
+R161200	Tomaten passiert/Tomatenpüree	Passierte Tomaten;Passata
+N110000	Trinkwasser	Wasser;Leitungswasser;Water;Tap water
+N120000	Natürliches Mineralwasser	Wasser;Water;Sparkling water;Sprudel;Mineralwasser
+N410100	Kaffee (Getränk)	Kaffee;Filterkaffee;Black coffee
+N411100	Espresso (Getränk)
+N414000	Cappuccino (Getränk) mit Milch 3,5 % Fett	Milchkaffee
+N418000	Latte macchiato (Getränk) mit Milch 3,5 % Fett
+N630000	Schwarztee (Getränk)	Tee;Tea
+N610100	Grüntee (Getränk)
+N720100	Kräutertee (Getränk)	Tee
+N330000	Colagetränk koffeinhaltig	Cola;Coke
+N331000	Colagetränk koffeinhaltig, mit Süßungsmitteln	Cola light;Cola zero;Diet coke;Coke zero
+N310400	Zitronenlimonade	Limo;Limonade;Lemonade
+N256000	Fruchtsaftschorle Apfel	Apfelschorle;Apple spritzer
+F603600	Orangensaft	O-Saft
+F110600	Apfelsaft
+P163000	Pilsner Bier	Bier;Pils;Beer
+P161000	Lagerbier hell	Bier;Helles;Lager;Beer
+P151100	Hefeweizen/Weizenbier, naturtrüb	Weizen;Weißbier;Wheat beer
+P163100	Pilsner Bier, alkoholfrei	Alkoholfreies Bier;Alcohol-free beer
+P192000	Radler (Pilsner Bier mit Zitronenlimonade)
+P2A3000	Rotwein trocken	Wein;Red wine;Wine
+P210000	Weißwein trocken	Wein;White wine;Wine
+P2A6000	Qualitätsschaumwein, Sekt, trocken	Sekt;Prosecco;Champagner;Sparkling wine
+P9A8100	Cocktail, Hugo	Hugo
+R111000	Speisesalz/Siedesalz/Tafelsalz	Salz;Salt
+X929212	Pfannkuchen/Eierkuchen, ungesüßt, mit Milch 3,5 % Fett, gebraten	Pfannkuchen;Eierkuchen;Pancake

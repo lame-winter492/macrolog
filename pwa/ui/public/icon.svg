@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#17181a"/>
+  <!-- One ring, three macros: protein, carbs, fat -->
+  <g fill="none" stroke-width="64" stroke-linecap="round">
+    <circle cx="256" cy="256" r="142" stroke="#5b80f2" stroke-dasharray="199 693" transform="rotate(-70.2 256 256)"/>
+    <circle cx="256" cy="256" r="142" stroke="#c99312" stroke-dasharray="199 693" transform="rotate(49.8 256 256)"/>
+    <circle cx="256" cy="256" r="142" stroke="#cf5596" stroke-dasharray="199 693" transform="rotate(169.8 256 256)"/>
+  </g>
+</svg>

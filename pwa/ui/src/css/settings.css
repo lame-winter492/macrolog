@@ -1,0 +1,41 @@
+/* Settings. docs/redesign/DESIGN.md §5. */
+.settings { max-width: 880px; }
+.set-block { margin-top: 40px; scroll-margin-top: 24px; }
+.settings .page-head + .set-block { margin-top: 0; border-top: 2px solid var(--rule-strong); }
+.set-block > h2 { padding-bottom: 8px; border-bottom: 2px solid var(--rule-strong); }
+.set-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 8px 40px; align-items: center; min-height: 60px; padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.set-row .what { display: grid; gap: 2px; max-width: 48ch; }
+.set-row .what > span:first-child { font-weight: 500; }
+.set-row .ctl { min-width: 0; }
+.set-row.check { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+.set-row.check .what { max-width: 60ch; }
+.set-row.check .hint { margin: 0; }
+.set-row.check > input { margin: 0; }
+.set-row.wide { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 0; }
+.set-row.wide .what { max-width: 64ch; }
+.set-text { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 12px; }
+.set-text > p { max-width: 64ch; }
+.set-text h3 { font-size: inherit; font-weight: 500; }
+.set-text a { text-underline-offset: 3px; }
+.path-after { margin-left: 8px; }
+.backups, .sources { display: grid; gap: 12px; }
+.backups li { display: grid; }
+.sources { gap: 16px; }
+.sources p { max-width: 72ch; }
+.sources p + p { margin-top: 4px; }
+.meal-slots { border-top: 1px solid var(--rule); }
+.meal-slots li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.meal-slots .times { display: flex; align-items: center; gap: 8px; }
+.box.time { width: 104px; }
+.box.time input { text-align: left; }
+.meal-slots .order { display: flex; }
+.meal-slots .ib:disabled { opacity: .3; pointer-events: none; }
+.meal-slots + .add-link { margin-top: 8px; }
+@media (max-width: 699px) {
+  .set-row:not(.check) { grid-template-columns: minmax(0, 1fr); }
+  .meal-slots li { grid-template-columns: minmax(0, 1fr) auto; }
+  .meal-slots .times { grid-column: 1 / -1; grid-row: 2; }
+}

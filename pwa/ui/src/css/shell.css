@@ -1,0 +1,95 @@
+/* Rail, bottom bar and the page frame. docs/redesign/DESIGN.md §4. */
+.app { min-height: 100dvh; }
+.skip { position: fixed; left: 8px; top: -60px; z-index: 50; }
+.skip:focus-visible { top: 8px; }
+
+.rail {
+  position: fixed; inset: 0 auto 0 0; width: 216px; z-index: 1; padding: 24px 16px 20px; display: flex; flex-direction: column;
+  background: var(--page); border-right: 1px solid var(--rule); overflow-y: auto;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-bottom: 24px; text-decoration: none;
+  font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; font-stretch: 112%;
+}
+.brand img { display: block; }
+.rail .btn.add { justify-content: flex-start; padding: 8px 12px; gap: 10px; margin-bottom: 20px; }
+.rail .btn.add .icon { width: 24px; margin: 0; }
+.rail ul { display: grid; gap: 2px; }
+.rail .last { margin-top: auto; padding-top: 16px; }
+.rail li a {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 12px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; font-weight: 500;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.rail li a .icon { width: 24px; }
+.rail li a:hover { background: var(--hover); color: var(--ink); }
+.rail li a[aria-current] { background: var(--raised); color: var(--ink); }
+
+main { margin-left: 216px; min-height: 100dvh; }
+.page { padding: 28px 40px 80px; max-width: 1260px; }
+main > .page { animation: content-in var(--menu) var(--ease); }
+.page.lone { margin: 0 auto; max-width: 560px; padding-top: 80px; }
+@media (min-width: 1800px) { .page { max-width: 1520px; } }
+
+@media (min-width: 900px) and (max-width: 1099px) {
+  .rail { width: 64px; padding-inline: 12px; overflow: visible; }
+  .brand { padding: 0 8px; }
+  .brand span { display: none; }
+  .rail .btn.add { padding: 8px; position: relative; }
+  .rail li a { padding: 7px 8px; }
+  .rail .tag {
+    position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; z-index: 2; white-space: nowrap; pointer-events: none; opacity: 0;
+    background: var(--ink); color: var(--page); border-radius: 8px; padding: 7px 10px; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 400;
+    transition: opacity var(--fast) var(--ease);
+  }
+  .rail a:hover .tag, .rail a:focus-visible .tag, .rail .add:hover .tag, .rail .add:focus-visible .tag { opacity: 1; }
+  main { margin-left: 64px; }
+}
+
+.bar { display: none; }
+@media (max-width: 899px) {
+  .rail { display: none; }
+  .app { overflow-x: clip; }
+  main > .page { animation: none; }
+  main { margin-left: 0; }
+  .page { padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+  .bar {
+    position: fixed; inset: auto 12px max(8px, env(safe-area-inset-bottom)) 12px; z-index: 1;
+    max-width: 480px; margin-inline: auto; height: 64px; padding: 5px;
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; justify-items: center;
+    gap: 2px; background: var(--surface); border: 1px solid var(--rule); border-radius: 32px; box-shadow: var(--float);
+  }
+  .bar a {
+    display: grid; justify-items: center; gap: 3px; width: 100%; min-height: 52px; align-content: center; color: var(--ink-3);
+    text-decoration: none; font-size: 0.6875rem; line-height: 1rem; border-radius: 26px;
+    transition: color var(--fast) var(--ease), background-color var(--menu) var(--ease), transform var(--fast) var(--ease);
+  }
+  .bar a[aria-current] { color: var(--ink); font-weight: 600; background: var(--hover); }
+  .bar a:active { transform: scale(.94); }
+  .web-pwa .bar { isolation: isolate; }
+  .web-pwa .bar::before {
+    content: ''; pointer-events: none; position: absolute; z-index: -1;
+    top: 5px; bottom: 5px; left: 5px; border-radius: 26px;
+    width: calc((100% - 18px) / 5);
+    background: var(--raised);
+    transform: translateX(calc(var(--nav-index, 0) * (100% + 2px)));
+    transition: transform 185ms var(--ease);
+  }
+  .web-pwa .bar a[aria-current] { background: transparent; }
+  .web-pwa .bar a:focus-visible { outline-offset: -2px; border-radius: 26px; }
+}
+
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 40px; margin-bottom: 24px; }
+.page-head .actions { flex-wrap: nowrap; }
+/* Native navigation is rendered by the React Native host. */
+.native-mobile .rail, .native-mobile .bar { display: none; }
+.native-mobile main { margin-left: 0; }
+.native-mobile .page { padding-bottom: max(112px, calc(var(--keyboard-inset, 0px) + 32px)); }
+@media (max-width: 899px) {
+  .page-head { margin-bottom: 16px; min-height: 44px; }
+  .page-head .actions { flex-wrap: wrap; }
+}
+
+.keys-list { border-top: 1px solid var(--rule); }
+.keys-list li { display: flex; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.keys-list .k { width: 88px; flex: none; display: flex; align-items: center; align-self: flex-start; height: 1.375rem; gap: 4px; }

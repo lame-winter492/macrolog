@@ -1,0 +1,33 @@
+# Which USDA portions are used, and what they are called here. Anything not listed is left out:
+# cups, ounces, inches, "quantity not specified". Grams come from USDA, divided by the amount.
+# Order matters: at most 5 per food, and the first one is used for a bare count ("2 eggs").
+# USDA portion text (regex, without the leading number)	English	German
+^(fruit|whole|regular|regular carrot|mango|banana|apricot|fig)$	piece	Stück
+^medium$	medium	mittel
+^small$	small	klein
+^large$	large	groß
+^extra large$	extra large	sehr groß
+^egg$	egg	Ei
+^egg white$	egg white	Eiweiß
+^clove$	clove	Zehe
+^(grape|cherry|berry|nut|grape tomato|baby carrot)$	single	einzeln
+^half$	half	Hälfte
+^(slice|piece/slice|slice/chunk|section/slice|slice or wedge)$	slice	Scheibe
+^(slice cooked)$	slice	Scheibe
+^(piece|shell|nugget|fillet|bar|egg roll)$	piece	Stück
+^scoop$	scoop	Messlöffel
+^package without flavor packet$	packet	Packung
+^medium bagel \(3-1/2" to 4"\)$	medium	mittel
+^small bagel \(3" dia\)$	small	klein
+^large bagel \(4-1/2" dia\)$	large	groß
+^medium pita$	medium	mittel
+^small pita$	small	klein
+^large pita$	large	groß
+^full circle$	whole	ganz
+^half circle$	half	halb
+^enchilada, any size$	piece	Stück
+^pancake \(4" dia\)$	small, 10 cm	klein, 10 cm
+^pancake \(6" dia\)$	large, 15 cm	groß, 15 cm
+^(can or bottle \(12 fl oz\))$	355 ml	355 ml
+^(tbsp|tablespoon)$	tablespoon	Esslöffel
+^(tsp|teaspoon)$	teaspoon	Teelöffel

@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["crates/domain", "crates/wasm"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+
+# The browser engine: small download, no unwinding (scripts/build-wasm.mjs).
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"

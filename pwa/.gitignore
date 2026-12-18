@@ -1,0 +1,5 @@
+/dist
+/target
+/node_modules
+/ui/public/macrolog.wasm
+/ui/public/foods.bin

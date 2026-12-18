@@ -1,0 +1,35 @@
+# USDA foods that BLS has nothing close to. The name shown stays the English one.
+# fdc_id	USDA description (the build stops if it differs)	our own German and English search words, ; between
+175050	Bagels, plain, unenriched, with calcium propionate (includes onion, poppy, sesame)	Bagel
+174272	Tempeh	Tempeh
+170392	Cabbage, kimchi	Kimchi
+171177	Soup, ramen noodle, any flavor, dry	Ramen;Instantnudeln;Instant-Nudeln
+173177	Beverages, Whey protein powder isolate	Proteinpulver;Whey;Molkenprotein;Eiweißpulver;Protein isolat
+173180	Beverages, Protein powder whey based	Proteinpulver;Whey;Molkenprotein;Eiweißpulver
+2708127	Nutrition bar or meal replacement bar, NFS	Proteinriegel;Eiweißriegel;Protein bar
+2710756	Energy Drink	Energydrink;Energy-Drink
+2710768	Energy drink, sugar free	Energydrink zuckerfrei;Energydrink ohne Zucker
+171845	Bread, naan, plain, commercially prepared, refrigerated	Naan;Naanbrot
+2707616	Bread, pita	Pitabrot;Pita
+171186	Sauce, hot chile, sriracha	Sriracha;Chilisauce
+174687	Jackfruit, raw	Jackfrucht;Jackfruit
+2707823	Tortilla, corn	Maistortilla;Tortilla Mais
+2710509	Tea, kombucha	Kombucha
+175182	Beans, baked, canned, plain or vegetarian	Baked Beans;Gebackene Bohnen
+2708804	Pad Thai, NFS	Pad Thai
+172800	Taco shells, baked	Tacoschalen;Taco
+2708590	Quesadilla, NFS	Quesadilla
+2708565	Enchilada, NFS	Enchilada
+2706437	Chicken curry	Hähnchencurry;Curry
+2708950	Bibimbap, Korean	Bibimbap
+2708811	Macaroni or noodles with cheese	Mac and Cheese;Käsemakkaroni
+2706092	Chicken nuggets, NFS	Chicken Nuggets;Hähnchennuggets
+167914	Pork, cured, bacon, cooked, baked	Bacon gebraten;Speck gebraten
+175009	Pancakes, plain, prepared from recipe	Pancake;Pancakes
+171167	Sauce, teriyaki, ready-to-serve	Teriyakisauce
+167717	Yeast extract spread	Hefeextrakt;Marmite
+173573	Oil, avocado	Avocadoöl
+2709709	Sweet potato fries, NFS	Süßkartoffelpommes
+2705860	Beef jerky	Beef Jerky;Trockenfleisch
+175176	Fish, tilapia, raw	Tilapia
+2707574	Trail mix, NFS	Studentenfutter
