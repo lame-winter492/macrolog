@@ -194,23 +194,6 @@ export function figureWords(day: Day): string {
 }
 const hiddenNow = () => energyFig(0) === null;
 
-// A pair of open palms, set in type. The second hand is reflected in CSS.
-const palm = `        .:.
-        :+:.
-        :**:
-        .+#+.             ...
-         :*#+.        ..:++-'
-         .+##*=:...::+**+-..:--.
-         :*####****##*+=+***+-'
-       .:++*#######***#*+=-....
-    ..:++==+*#########****++-'
-..::++=--==+*########**=-:.
-++==--::-=+**####**++++=-'
-=--::-=++**###*=-:..
-::-==+**#**+=:.
--=+***+=-:.
-*+=-:.`;
-
 function Figure(props: { day: Day; innerRef: RefObject<HTMLDivElement | null> }) {
   const { day } = props;
   const hidden = useHidden();
@@ -222,9 +205,6 @@ function Figure(props: { day: Day; innerRef: RefObject<HTMLDivElement | null> })
   return (
     <div class="figure" ref={props.innerRef}>
       <div class="dial-frame" role="img" aria-label={figureWords(day)}>
-        {(__PWA__ || nativeMobile) && (
-          <div class="dial-hands" aria-hidden="true"><pre>{palm}</pre><pre>{palm}</pre></div>
-        )}
         <CalorieDial eaten={eaten} goal={hidden.calories ? null : goal} />
         <div key={day.date} class="dial-center" aria-hidden="true">
           {hidden.calories ? <p class="dial-words">{positionWords(day)}</p> : s.number === null

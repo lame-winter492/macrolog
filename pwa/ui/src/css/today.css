@@ -44,7 +44,6 @@
 .today .summary { min-width: 0; }
 .today .figure { margin: 0; }
 .today .dial-center, .today .diary { animation: content-in var(--menu) var(--ease); }
-.dial-hands { display: none; }
 .dial-frame { position: relative; width: 100%; aspect-ratio: 1; max-width: 380px; margin-inline: auto; }
 .calorie-dial { display: block; width: 100%; height: auto; }
 .calorie-dial .empty { fill: var(--ink-2); opacity: .48; }
@@ -201,19 +200,6 @@
     min-height: calc(var(--screen) - 96px); padding-top: clamp(8px, 2svh, 24px);
   }
   .today .dial-frame { width: min(100%, clamp(164px, var(--screen) - 384px, 360px)); container-type: inline-size; }
-  .dial-hands {
-    display: flex; justify-content: space-between; align-items: end;
-    position: absolute; inset: auto -6% -3%; color: var(--ink); opacity: .27;
-    pointer-events: none; user-select: none;
-  }
-  .dial-hands pre { font: 1.62cqw/1 monospace; letter-spacing: 0; font-variant-ligatures: none; }
-  .dial-hands pre:last-child { transform: scaleX(-1); }
-  /* Slow, barely perceptible movement without changing the layout. */
-  :root:not(.reduce-motion) .dial-hands { animation: palms-drift 12s ease-in-out infinite alternate; }
-  @keyframes palms-drift {
-    from { opacity: .22; transform: translateY(2px); }
-    to { opacity: .29; transform: translateY(-2px); }
-  }
   .today .dial-number { font-size: min(14cqw, 3.25rem); }
   .today .dial-center { font-size: clamp(.75rem, 5.5cqw, 1rem); line-height: 1.25; }
   .today .dial-words { font-size: clamp(.8125rem, 6cqw, 1.25rem); }

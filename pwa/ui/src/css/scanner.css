@@ -58,11 +58,24 @@
 .scanner-guide > .icon { color: #bdc5cc; }
 .scanner-line {
   position: absolute;
-  inset: 50% 7% auto;
+  inset: 8% 7%;
+  pointer-events: none;
+}
+.scanner-line::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
   height: 2px;
   border-radius: 2px;
   background: #9af4c5;
   box-shadow: 0 0 8px rgb(48 207 143 / .65);
+}
+:root:not(.reduce-motion) .scanner-line {
+  animation: scanner-line-sweep 1.65s ease-in-out infinite alternate;
+}
+@keyframes scanner-line-sweep {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(50%); }
 }
 .scanner-controls {
   position: relative;
