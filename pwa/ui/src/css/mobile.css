@@ -8,7 +8,9 @@ html.native-mobile, .native-mobile body,
   }
   .web-pwa :is(.app, .welcome) { padding-top: env(safe-area-inset-top); }
   .web-pwa .mini-head { padding-top: calc(12px + env(safe-area-inset-top)); }
-  .web-pwa .page.today { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  /* Reserve the restored navigation strip, not a second row for the week. */
+  .web-pwa .today .summary:has(.log-now, .summary-loading) { min-height: calc(var(--screen) - 96px - 80px); }
+  .web-pwa .today .dial-frame { width: min(100%, clamp(164px, var(--screen) - 410px, 360px)); }
   html.web-pwa:has(dialog.overlay[open]:not(.dock)) { overflow: hidden; }
   .web-pwa dialog.overlay {
     top: var(--visible-top, 0px); bottom: auto; height: var(--visible-height, 100%);
@@ -127,7 +129,6 @@ html.native-mobile, .native-mobile body,
 
   /* The dot ring and centered macro readouts are still the visual anchor. */
   :is(.native-mobile, .web-pwa) .app > .toasts { bottom: max(112px, calc(env(safe-area-inset-bottom) + 86px)); }
-  .web-pwa .app:has(.page.today) > .toasts { bottom: calc(16px + env(safe-area-inset-bottom)); }
   :is(.native-mobile, .web-pwa) .when .ib[aria-haspopup="menu"] { color: var(--ink); }
   :is(.native-mobile, .web-pwa) .today .dial-number { font-weight: 600; }
   :is(.native-mobile, .web-pwa) .today .macro-value .t-large { font-weight: 600; }

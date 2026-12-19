@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ApiError } from './api';
 import { EASE, reducedMotion, useReducedMotion } from './anim';
 import { Icon } from './components/Icon';
-import { Menu } from './components/Menu';
 import { Sheet, SheetHead, modals, usePhone } from './components/Sheet';
 import type { IconName } from './components/web-icons';
 import { ErrorState } from './components/States';
@@ -159,7 +158,7 @@ function Shell(props: { route: string }) {
   useLayoutEffect(() => {
     const from = previousTab.current;
     previousTab.current = section;
-    if (!__PWA__ || !phone || reduce || from === section || from === 'today') return;
+    if (!__PWA__ || !phone || reduce || from === section) return;
     const pulse = tabSeat.current?.animate([
       { transform: 'scale(1)' }, { transform: 'scale(1.13, .94)', offset: .46 }, { transform: 'scale(1)' },
     ], { duration: 230, easing: EASE });
@@ -259,18 +258,14 @@ function Shell(props: { route: string }) {
       </nav>
 
       <main ref={main} id="main" tabIndex={-1}>
-        {section === 'today' && <Today route={route} menu={
-          <Menu label={t.nav.label} items={MOBILE_TABS.map(({ id, icon, href }) => ({
-            label: t.nav[id], icon, onSelect: () => navigate(href.slice(1)),
-          }))} />
-        } />}
+        {section === 'today' && <Today route={route} />}
         {section === 'foods' && <Foods route={route} />}
         {section === 'settings' && <Settings />}
         {section === 'trends' && <Later key="trends" name="trends" load={load.trends} with={{ route }} />}
         {section === 'plan' && <Later key="plan" name="plan" load={load.plan} with={{ route }} />}
       </main>
 
-      {!nativeMobile && section !== 'today' && <nav class="bar" aria-label={t.nav.label} hidden={openModals.length > 0}
+      {!nativeMobile && <nav class="bar" aria-label={t.nav.label} hidden={openModals.length > 0}
         style={__PWA__ ? { '--nav-index': MOBILE_TABS.findIndex((tab) => tab.id === section) } : undefined}>
         {__PWA__ && <span class="bar-seat-track" aria-hidden="true"><span ref={tabSeat} class="bar-seat" /></span>}
         {MOBILE_TABS.map((n) => <BarLink key={n.id} n={n} on={section === n.id} />)}

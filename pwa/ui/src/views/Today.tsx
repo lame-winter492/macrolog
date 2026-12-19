@@ -22,7 +22,7 @@ export const dayPath = (d: DiaryDate, today: DiaryDate) => (d === today ? '/' : 
 /** Within this much the day counts as on target. */
 const CLOSE_KCAL = 5;
 
-export function Today(props: { route: string; menu: ComponentChildren }) {
+export function Today(props: { route: string }) {
   const today = useToday();
   const settings = useSettings();
   const asked = /^\/day\/(\d{4}-\d{2}-\d{2})$/.exec(props.route)?.[1];
@@ -100,7 +100,6 @@ export function Today(props: { route: string; menu: ComponentChildren }) {
               </CalendarButton>
               {jump}
             </>}
-            {(phone || nativeMobile) && props.menu}
           </div>
         </div>
         {!phone && strip}
