@@ -11,7 +11,7 @@ import { asApiError, useDebounced } from '../data';
 import { t } from '../strings';
 import { adding, draftOf, emptyDraft, foodForm, scanning } from '../ui';
 import { Problem } from './Online';
-import { readPhoto, startCamera, type ScanCode } from './scan-camera';
+import { readPhoto, startCamera, type ScanCode, type CameraRequest, type Facing } from './scan-camera';
 import '../css/scanner.css';
 
 type Answer = Exclude<CodeResult, { kind: 'own' } | { kind: 'found' }>;
@@ -259,9 +259,12 @@ function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void
   const [mode, setMode] = useState<ScanMode>('camera');
   const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
   const formOpen = !!foodForm.use();
-  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
-  const [preferredCamera, setPreferredCamera] = useState('');
-  const [currentCamera, setCurrentCamera] = useState('');
+  const [request, setRequest] = useState<CameraRequest>({ facing: 'environment' });
+  const [activeFacing, setActiveFacing] = useState<Facing>('environment');
+  const currentId = useRef('');
+  const restore = useRef<Facing | null>(null);
+  const [singleSide, setSingleSide] = useState(false);
+  const [cameraCount, setCameraCount] = useState<number | null>(null);
   const [state, setState] = useState<CameraState>('starting');
   const cameraFailed = useRef(false);
   const cameraStop = useRef<(() => void) | null>(null);
@@ -327,15 +330,24 @@ function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void
   useLayoutEffect(() => {
     if (mode !== 'camera' || !visible || formOpen || !live() || sent.current || cameraFailed.current || !video.current || !guide.current) return;
     setState('starting');
-    const stop = startCamera(video.current, guide.current, preferredCamera, {
-      ready: () => setState('on'),
-      devices: (list, current) => {
-        setCameras(list);
-        setCurrentCamera(current || preferredCamera);
+    const stop = startCamera(video.current, guide.current, request, {
+      ready: (facing, id) => {
+        setActiveFacing(facing);
+        currentId.current = id;
+        restore.current = null;
+        setState('on');
       },
+      devices: setCameraCount,
       result: finish,
       error: (e) => {
         const name = e instanceof Error ? e.name : '';
+        if (restore.current && name !== 'NotAllowedError' && name !== 'SecurityError') {
+          const previous = restore.current;
+          restore.current = null;
+          setSingleSide(true);
+          setRequest({ facing: previous });
+          return;
+        }
         cameraFailed.current = true;
         setState(name === 'NotAllowedError' || name === 'SecurityError' ? 'blocked' : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'noCamera' : 'failed');
       },
@@ -345,13 +357,13 @@ function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void
       stop();
       if (cameraStop.current === stop) cameraStop.current = null;
     };
-  }, [mode, preferredCamera, attempt, visible, formOpen, props.source]);
+  }, [mode, request, attempt, visible, formOpen, props.source]);
 
   const resume = (defaultCamera = false) => {
     stopCamera();
     stopPhoto();
     cameraFailed.current = false;
-    if (defaultCamera) setPreferredCamera('');
+    if (defaultCamera) { restore.current = null; setSingleSide(false); setRequest({ facing: 'environment' }); }
     setState('starting');
     setMode('camera');
     retry((n) => n + 1);
@@ -396,8 +408,8 @@ function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void
   const on = mode === 'camera' && state === 'on' && visible && !formOpen;
   const failed = mode === 'camera' && state !== 'starting' && state !== 'on';
   const note = mode === 'reading' ? s.reading : mode === 'photo-failed' ? s.photoNone : mode === 'picking' ? s.photo : on ? s.aim : failed ? s[state] : s.starting;
-  const camera = on ? currentCamera : preferredCamera || currentCamera;
-  const selectedCamera = cameras.some((c) => c.deviceId === camera) ? camera : '';
+  const target = activeFacing === 'environment' ? 'user' : 'environment';
+  const flipLabel = target === 'user' ? s.useFront : s.useRear;
   return (
     <div class={`scanner${on ? ' scanner-on' : ''}`}>
       <video class="scanner-preview" ref={video} muted playsInline autoPlay aria-hidden="true" />
@@ -407,6 +419,20 @@ function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void
           {on ? <span class="scanner-line" /> : <Icon name="barcode.viewfinder" size={42} />}
         </div>
       </div>
+      {on && !singleSide && cameraCount !== 1 && (
+        <button type="button" class="scanner-flip" aria-label={flipLabel} title={flipLabel} onClick={() => {
+          stopCamera();
+          setState('starting');
+          restore.current = activeFacing;
+          setRequest({ facing: target, exact: true, avoid: currentId.current });
+        }}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9V7a1 1 0 0 1 1-1h4l2-2h4l2 2h4a1 1 0 0 1 1 1v2M21 15v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3"/>
+            <path d="M6.5 12a5.6 5.6 0 0 1 9.8-2.6L18 11m0-3.5V11h-3.5M17.5 13a5.6 5.6 0 0 1-9.8 2.6L6 14m0 3.5V14h3.5"/>
+          </svg>
+        </button>
+      )}
       <div class="scanner-controls">
         <p class="scanner-status" role="status">{note}</p>
         {(failed || mode !== 'camera') && <button class="btn scanner-retry" type="button" onClick={() => resume(failed)}>
@@ -432,22 +458,7 @@ function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void
             />
           </label>
         </div>
-        {mode === 'camera' && cameras.length > 1 && (
-          <label class="scanner-camera">
-            <span class="sr">{s.camera}</span>
-            <select value={selectedCamera} onChange={(e) => {
-              stopCamera();
-              cameraFailed.current = false;
-              setState('starting');
-              setPreferredCamera(e.currentTarget.value);
-              retry((n) => n + 1);
-            }}>
-              {!selectedCamera && <option value="">{s.camera}</option>}
-              {cameras.map((c, i) => <option key={c.deviceId} value={c.deviceId}>{c.label || s.cameraN(i + 1)}</option>)}
-            </select>
-            <Icon name="chevron.down" size={14} />
-          </label>
-        )}
+
       </div>
     </div>
   );

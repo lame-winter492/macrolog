@@ -12,12 +12,15 @@ function stopTracks(stream: MediaStream) {
   stream.getTracks().forEach((track) => track.stop());
 }
 
-async function openCamera(deviceId: string, cancelled: () => boolean): Promise<MediaStream> {
+export type Facing = 'user' | 'environment';
+export type CameraRequest = { facing: Facing; exact?: boolean; avoid?: string };
+
+async function openCamera(request: CameraRequest, cancelled: () => boolean): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new DOMException('', window.isSecureContext ? 'NotFoundError' : 'NotAllowedError');
   }
   const video: MediaTrackConstraints = {
-    ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } }),
+    facingMode: request.exact ? { exact: request.facing } : { ideal: request.facing },
     width: { ideal: 1280 },
     height: { ideal: 720 },
   };
@@ -26,7 +29,7 @@ async function openCamera(deviceId: string, cancelled: () => boolean): Promise<M
   } catch (e) {
     // Older engines may reject otherwise optional constraints. Keep permission
     // errors and explicit camera selections visible so the user can retry.
-    if (cancelled() || deviceId || !(e instanceof Error) || !['NotFoundError', 'OverconstrainedError', 'NotSupportedError', 'TypeError'].includes(e.name)) throw e;
+    if (cancelled() || request.exact || !(e instanceof Error) || !['NotFoundError', 'OverconstrainedError', 'NotSupportedError', 'TypeError'].includes(e.name)) throw e;
     return navigator.mediaDevices.getUserMedia({ audio: false, video: true });
   }
 }
@@ -60,10 +63,10 @@ function captureGuide(video: HTMLVideoElement, guide: HTMLElement, canvas: HTMLC
 export function startCamera(
   video: HTMLVideoElement,
   guide: HTMLElement,
-  deviceId: string,
+  request: CameraRequest,
   events: {
-    ready: () => void;
-    devices: (devices: MediaDeviceInfo[], current: string) => void;
+    ready: (facing: Facing, id: string) => void;
+    devices: (count: number) => void;
     result: (result: ScanCode) => void;
     error: (error: unknown) => void;
   },
@@ -94,7 +97,7 @@ export function startCamera(
 
   void (async () => {
     try {
-      const capture = openCamera(deviceId, () => stopped).then(async (opened) => {
+      const capture = openCamera(request, () => stopped).then(async (opened) => {
         if (stopped) {
           stopTracks(opened);
           return null;
@@ -102,6 +105,9 @@ export function startCamera(
         stream = opened;
         const track = opened.getVideoTracks()[0];
         if (!track || track.readyState === 'ended') throw new DOMException('', 'NotReadableError');
+        const settings = track.getSettings?.();
+        if (request.exact && ((settings?.facingMode && settings.facingMode !== request.facing) ||
+            (request.avoid && request.avoid === settings?.deviceId))) throw new DOMException('', 'OverconstrainedError');
         track.addEventListener('ended', interrupted);
         video.addEventListener('error', interrupted);
         // Let camera startup and decoder loading run in parallel.
@@ -118,9 +124,9 @@ export function startCamera(
       const reader = new z.BrowserMultiFormatReader();
       const thorough = new z.BrowserMultiFormatReader(new Map([[z.DecodeHintType.TRY_HARDER, true]]));
 
-      const current = track.getSettings?.().deviceId ?? '';
+      const settings = track.getSettings?.();
       void Promise.resolve().then(() => navigator.mediaDevices.enumerateDevices?.() ?? []).then((devices) => {
-        if (!stopped) events.devices(devices.filter((d) => d.kind === 'videoinput' && d.deviceId), current);
+        if (!stopped) events.devices(devices.filter((d) => d.kind === 'videoinput').length);
       }).catch(() => {});
 
       let ready = false;
@@ -136,7 +142,7 @@ export function startCamera(
             if (!ready) {
               ready = true;
               clearTimeout(startupTimer);
-              events.ready();
+              events.ready(settings?.facingMode === 'user' || settings?.facingMode === 'environment' ? settings.facingMode : request.facing, settings?.deviceId ?? '');
             }
             // Look beyond the guide and try rotated barcodes periodically; keep early
             // scans on the lightweight crop so focus changes get another quick try.
