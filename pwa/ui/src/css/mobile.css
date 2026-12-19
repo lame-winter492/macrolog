@@ -7,7 +7,8 @@ html.native-mobile, .native-mobile body,
     overscroll-behavior-y: none;
   }
   .web-pwa :is(.app, .welcome) { padding-top: env(safe-area-inset-top); }
-  .web-pwa .mini-head { top: env(safe-area-inset-top); }
+  .web-pwa .mini-head { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .web-pwa .page.today { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
   html.web-pwa:has(dialog.overlay[open]:not(.dock)) { overflow: hidden; }
   .web-pwa dialog.overlay {
     top: var(--visible-top, 0px); bottom: auto; height: var(--visible-height, 100%);
@@ -83,10 +84,10 @@ html.native-mobile, .native-mobile body,
   }
   :is(.native-mobile, .web-pwa) .segments label + label { margin-left: 0; }
   :is(.native-mobile, .web-pwa) .segments label span {
-    border: 0; border-radius: 10px; min-height: 44px; padding-inline: 8px;
+    border: 0; border-radius: 10px; min-height: 44px; padding-inline: 8px; font-weight: 500;
   }
   :is(.native-mobile, .web-pwa) .segments input:checked + span {
-    background: var(--surface); color: var(--ink); font-weight: 600;
+    background: var(--surface); color: var(--ink);
     box-shadow: 0 1px 3px rgb(0 0 0 / .13);
   }
   :is(.native-mobile, .web-pwa) .segments input:active + span { background: var(--mobile-press); }
@@ -105,21 +106,29 @@ html.native-mobile, .native-mobile body,
   :is(.native-mobile, .web-pwa) .food-suggestions-pending {
     min-height: max(220px, calc(var(--visible-height, 100svh) - 152px));
   }
-  :is(.native-mobile, .web-pwa) .food-panel .sheet,
-  :is(.native-mobile, .web-pwa) .food-panel .scrim { animation-duration: 280ms; }
-  :is(.native-mobile, .web-pwa) .food-panel.leaving .sheet,
-  :is(.native-mobile, .web-pwa) .food-panel.leaving .scrim { animation-duration: 180ms; }
-  :is(.native-mobile, .web-pwa) .food-panel.leaving .sheet { animation-fill-mode: both; }
+  /* A transition can reverse in place on a quick dismissal. Keep transform
+     free for the handle's direct manipulation and snap-back. */
+  :is(.native-mobile, .web-pwa) .overlay .sheet {
+    animation: none; border-radius: 24px 24px 0 0;
+    transition: translate var(--panel) var(--ease), border-radius var(--panel) var(--ease);
+  }
+  :is(.native-mobile, .web-pwa) .overlay .scrim { animation: none; transition: opacity var(--panel) var(--ease); }
+  @starting-style {
+    :is(.native-mobile, .web-pwa) .overlay .sheet { translate: 0 100%; border-radius: 38px 38px 0 0; }
+    :is(.native-mobile, .web-pwa) .overlay .scrim { opacity: 0; }
+  }
+  :is(.native-mobile, .web-pwa) .overlay.leaving .sheet {
+    translate: 0 100%; border-radius: 38px 38px 0 0; transition-duration: 180ms; transition-timing-function: var(--ease-exit);
+  }
+  :is(.native-mobile, .web-pwa) .overlay.leaving .scrim { opacity: 0; transition-duration: 180ms; }
 
   :is(.native-mobile, .web-pwa) .sheet-head { padding-right: 10px; }
   :is(.native-mobile, .web-pwa) .sheet-body, :is(.native-mobile, .web-pwa) .sheet-foot { padding-inline: var(--mobile-inset); }
 
   /* The dot ring and centered macro readouts are still the visual anchor. */
-  :is(.native-mobile, .web-pwa) .today .when h1 .date { font-size: 1.1875rem; letter-spacing: -.025em; }
-  :is(.native-mobile, .web-pwa) .today .when .steps { margin-right: -6px; }
-  :is(.native-mobile, .web-pwa) .today .when .steps > .ib { width: 44px; }
-  :is(.native-mobile, .web-pwa) .today .when .today-jump { min-width: 44px; }
   :is(.native-mobile, .web-pwa) .app > .toasts { bottom: max(112px, calc(env(safe-area-inset-bottom) + 86px)); }
+  .web-pwa .app:has(.page.today) > .toasts { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  :is(.native-mobile, .web-pwa) .when .ib[aria-haspopup="menu"] { color: var(--ink); }
   :is(.native-mobile, .web-pwa) .today .dial-number { font-weight: 600; }
   :is(.native-mobile, .web-pwa) .today .macro-value .t-large { font-weight: 600; }
   :is(.native-mobile, .web-pwa) .today .macros .meter { height: 3px; }
@@ -163,9 +172,13 @@ html.native-mobile, .native-mobile body,
     transition-property: background-color, color, transform, opacity, border-radius;
     transition-duration: var(--control-morph);
   }
-  :is(.native-mobile, .web-pwa) .btn:active:not(:disabled) { border-radius: 11px; }
-  :is(.native-mobile, .web-pwa) .btn.primary:active:not(:disabled) { border-radius: 13px; }
-  :is(.native-mobile, .web-pwa) .ib:not(.meal-add):active:not(:disabled) { border-radius: 9px; }
+  :is(.native-mobile, .web-pwa):not(.reduce-motion) .btn:active:not(:disabled) {
+    transform: scale(.978); border-radius: 12px;
+  }
+  :is(.native-mobile, .web-pwa):not(.reduce-motion) .ib:not(.meal-add):active:not(:disabled) { border-radius: 9px; }
+  :is(.native-mobile, .web-pwa) :is(.action-row, .food-row, .row-open, .meal-pick, .mini-head):active {
+    background-color: var(--mobile-press);
+  }
   :is(.native-mobile, .web-pwa) .segments span {
     transition-property: background-color, color, border-radius, box-shadow;
     transition-duration: var(--control-morph);
@@ -178,15 +191,14 @@ html.native-mobile, .native-mobile body,
   :is(.native-mobile, .web-pwa) .amount-chips button.on { border-radius: 15px; }
 }
 @keyframes touch-pop-morph {
-  from { opacity: 0; transform: translateY(var(--pop-travel, -5px)) scale(.95, .88); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(var(--pop-travel, -5px)) scale(.94, .9); border-radius: 24px; }
+  to { opacity: 1; transform: none; border-radius: 16px; }
 }
 
 @media (max-width: 479px) {
   :is(.native-mobile, .web-pwa) .foods .page-head .scan { width: 44px; height: 44px; padding: 0; }
 }
 @media (max-width: 355px) {
-  :is(.native-mobile, .web-pwa) .today .when:has(.today-jump:not(:disabled)) { flex-wrap: wrap; }
   :is(.native-mobile, .web-pwa) .set-row:not(.check, .wide):not(:has(.what .hint)):has(> .ctl .box.select) {
     grid-template-columns: minmax(0, 1fr);
   }

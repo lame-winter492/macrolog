@@ -1,6 +1,6 @@
 import type { ComponentChildren, RefObject } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { useAnimatedNumber } from '../anim';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { reducedMotion, useAnimatedNumber } from '../anim';
 import { api, type Day, type DayRow, type DiaryDate } from '../api';
 import { CalorieDial } from '../components/CalorieDial';
 import { CalendarButton } from '../components/Fields';
@@ -22,7 +22,7 @@ export const dayPath = (d: DiaryDate, today: DiaryDate) => (d === today ? '/' : 
 /** Within this much the day counts as on target. */
 const CLOSE_KCAL = 5;
 
-export function Today(props: { route: string }) {
+export function Today(props: { route: string; menu: ComponentChildren }) {
   const today = useToday();
   const settings = useSettings();
   const asked = /^\/day\/(\d{4}-\d{2}-\d{2})$/.exec(props.route)?.[1];
@@ -66,39 +66,53 @@ export function Today(props: { route: string }) {
   useEffect(() => () => nativeNotice('summary', null), []);
 
   const strip = <Week dates={week} rows={rows.data} shown={date} onPick={go} />;
+  const fullDate = dateText(date, today);
+  const otherYear = date.slice(0, 4) !== today.slice(0, 4);
+  const jump = (
+    <button type="button" class="btn quiet today-jump" disabled={date === today} onClick={() => go(today)}>
+      {t.today.toToday}
+    </button>
+  );
   return (
     <div class="page today">
       <header class="day-head">
         <div class="when">
           <h1 class="t-title">
-            <span>{weekday(date)}</span>
-            <span class="date">{dateText(date, today)}</span>
+            {phone ? (
+              <CalendarButton class="date" value={date} label={`${fullDate}, ${t.today.pick}`} onPick={go}>
+                <span class="full-date">{fullDate}</span>
+                <span class="short-date">{dayMonthShort(date)}{otherYear && <small>{date.slice(0, 4)}</small>}</span>
+                <Icon name="chevron.down" size={16} />
+              </CalendarButton>
+            ) : <><span>{weekday(date)}</span><span class="date">{fullDate}</span></>}
           </h1>
           <div class="steps">
+            {phone && jump}
             <button type="button" class="ib" aria-label={t.today.previous} onClick={() => go(addDays(date, -1))}>
               <Icon name="chevron.left" size={16} />
             </button>
             <button type="button" class="ib" aria-label={t.today.next} onClick={() => go(addDays(date, 1))}>
               <Icon name="chevron.right" size={16} />
             </button>
-            <CalendarButton class="ib" value={date} label={t.today.pick} onPick={go}>
-              <Icon name="calendar" size={17} />
-            </CalendarButton>
-            <button type="button" class="btn quiet today-jump" disabled={date === today} onClick={() => go(today)}>
-              {t.today.toToday}
-            </button>
+            {!phone && <>
+              <CalendarButton class="ib" value={date} label={t.today.pick} onPick={go}>
+                <Icon name="calendar" size={17} />
+              </CalendarButton>
+              {jump}
+            </>}
+            {(phone || nativeMobile) && props.menu}
           </div>
         </div>
         {!phone && strip}
       </header>
 
-      {!nativeMobile && phone && shownDay && (
-        <div class={passed ? 'mini-head on' : 'mini-head'} aria-hidden="true">
-          <b>{figureWords(shownDay)}</b>
-          <span>
-            {weekdayShort(date)} {dayMonthShort(date)}
-          </span>
-        </div>
+      {!nativeMobile && phone && shownDay && !day.error && (
+        <button type="button" class={passed ? 'mini-head on' : 'mini-head'} disabled={!passed}
+          aria-label={`${summaryText}, ${summaryDate}, ${t.today.toTop}`}
+          onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' })}>
+          <b>{summaryText}</b>
+          <span>{summaryDate} <Icon name="chevron.up" size={16} /></span>
+        </button>
       )}
 
       <Body week={phone ? strip : null} day={shownDay} pending={pending} figureRef={figure} error={!!day.error}>
@@ -180,6 +194,23 @@ export function figureWords(day: Day): string {
 }
 const hiddenNow = () => energyFig(0) === null;
 
+// A pair of open palms, set in type. The second hand is reflected in CSS.
+const palm = `        .:.
+        :+:.
+        :**:
+        .+#+.             ...
+         :*#+.        ..:++-'
+         .+##*=:...::+**+-..:--.
+         :*####****##*+=+***+-'
+       .:++*#######***#*+=-....
+    ..:++==+*#########****++-'
+..::++=--==+*########**=-:.
+++==--::-=+**####**++++=-'
+=--::-=++**###*=-:..
+::-==+**#**+=:.
+-=+***+=-:.
+*+=-:.`;
+
 function Figure(props: { day: Day; innerRef: RefObject<HTMLDivElement | null> }) {
   const { day } = props;
   const hidden = useHidden();
@@ -191,6 +222,9 @@ function Figure(props: { day: Day; innerRef: RefObject<HTMLDivElement | null> })
   return (
     <div class="figure" ref={props.innerRef}>
       <div class="dial-frame" role="img" aria-label={figureWords(day)}>
+        {(__PWA__ || nativeMobile) && (
+          <div class="dial-hands" aria-hidden="true"><pre>{palm}</pre><pre>{palm}</pre></div>
+        )}
         <CalorieDial eaten={eaten} goal={hidden.calories ? null : goal} />
         <div key={day.date} class="dial-center" aria-hidden="true">
           {hidden.calories ? <p class="dial-words">{positionWords(day)}</p> : s.number === null
@@ -308,28 +342,9 @@ export function dayLabel(r: DayRow, today: DiaryDate): string {
 function Week(props: { dates: DiaryDate[]; rows: DayRow[] | undefined; shown: DiaryDate; onPick: (d: DiaryDate) => void }) {
   const today = useToday();
   const rows = props.rows && props.rows.length === 7 ? props.rows : undefined;
-  const nav = useRef<HTMLElement>(null);
-  const indicator = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const box = nav.current;
-    const pill = indicator.current;
-    if (!box || !pill) return;
-    const position = () => {
-      const active = box.querySelector<HTMLButtonElement>('.on');
-      if (!active) return;
-      pill.style.width = `${active.offsetWidth}px`;
-      pill.style.transform = `translateX(${active.offsetLeft}px)`;
-      pill.style.visibility = 'visible';
-    };
-    position();
-    const observer = new ResizeObserver(position);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [props.shown, props.dates[0]]);
-
   return (
-    <nav class="week" aria-label={t.today.week} ref={nav}>
-      <i class="week-selection" ref={indicator} aria-hidden="true" />
+    <nav class="week" aria-label={t.today.week} style={{ '--selected-day': props.dates.indexOf(props.shown) }}>
+      <i class="week-selection" aria-hidden="true" />
       {props.dates.map((d, i) => {
         const r = rows && daysBetween(rows[0].date, props.dates[0]) === 0 ? rows[i] : undefined;
         return (
@@ -341,7 +356,10 @@ function Week(props: { dates: DiaryDate[]; rows: DayRow[] | undefined; shown: Di
             aria-label={r ? dayLabel(r, today) : `${weekday(d)} ${dateText(d, today)}`}
             onClick={() => props.onPick(d)}
           >
-            <span class="week-track" aria-hidden="true"><i style={{ height: `${r?.kcal != null && r.target_kcal ? Math.min(100, r.kcal / r.target_kcal * 100) : 0}%`, background: r?.kcal != null && r.target_kcal && r.kcal > r.target_kcal ? 'var(--dial-over)' : undefined }} /></span>
+            <span class="week-track" aria-hidden="true"><i style={{
+              transform: `scaleY(${r?.kcal != null && r.target_kcal ? Math.min(1, r.kcal / r.target_kcal) : 0})`,
+              background: r?.kcal != null && r.target_kcal && r.kcal > r.target_kcal ? 'var(--dial-over)' : undefined,
+            }} /></span>
             <span>
               {weekdayLetter(d)} {dayNumber(d)}
             </span>

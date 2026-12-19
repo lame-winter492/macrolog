@@ -1,6 +1,9 @@
 // A recipe: what goes into the pot on the left, what comes out of it, live, on the right.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fail } from '../actions';
+import { RecipeExtraction } from '../ai/RecipeExtraction';
+import { aiPreferences } from '../ai/preferences';
+import { aiWords } from '../ai/strings';
 import { api, type NutrientKey, type RecipeDraft, type RecipePreview } from '../api';
 import { NumberField, TextField, focusInvalid } from '../components/Fields';
 import { Items, itemAmounts, loadItems, useSum, type Item } from '../components/Items';
@@ -44,6 +47,9 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
   const [tried, setTried] = useState(false);
   const [cycle, setCycle] = useState(false);
   const [busy, setBusy] = useState(false);
+  const ai = aiPreferences.use();
+  const [extracting, setExtracting] = useState(request.aiText !== undefined && ai.enabled);
+  const [extractionText, setExtractionText] = useState(request.aiText ?? '');
 
   useEffect(() => {
     if (request.food_id === null) return;
@@ -96,6 +102,19 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
     }
   };
 
+  if (extracting) return (
+    <>
+      <SheetHead title={aiWords().title} onClose={props.onClose} />
+      <RecipeExtraction initialText={extractionText} onDirty={props.onDirty}
+        onBack={() => { setExtracting(false); setExtractionText(''); }}
+        onApply={(confirmed) => {
+          edit(setItems)([...items, ...confirmed]);
+          setExtracting(false);
+          setExtractionText('');
+        }} />
+    </>
+  );
+
   return (
     <>
       <SheetHead title={request.food_id === null ? r.newTitle : r.editTitle} onClose={props.onClose} />
@@ -113,6 +132,7 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
               <TextField label={r.name} value={name} onChange={edit(setName)} autofocus={!name} error={tried && !draft.name && t.error.field.required} />
               <fieldset>
                 <legend class="t-head">{r.ingredients}</legend>
+                {ai.enabled && <button type="button" class="btn ai-recipe-button" onClick={() => setExtracting(true)}>{aiWords().action}</button>}
                 <Items
                   items={items}
                   onChange={edit(setItems)}

@@ -2,6 +2,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { act, done, fail } from '../actions';
+import { AiSettings } from '../ai/AiSettings';
+import { clearAiPreferences } from '../ai/preferences';
 import { applyMotion, motionPref, type MotionPref } from '../anim';
 import { api, type MealSlot, type Settings as Prefs } from '../api';
 import { NumberField, Select, TextField } from '../components/Fields';
@@ -112,6 +114,8 @@ export function Settings() {
       <Block title={x.sections.online}>
         <Toggle label={x.lookup} hint={x.lookupHint} on={s.online_lookup === true} set={(online_lookup) => put({ online_lookup })} />
       </Block>
+
+      <AiSettings />
 
       <YourData s={s} />
 
@@ -378,6 +382,7 @@ function DeleteAll(props: { open: boolean; onClose: () => void }) {
     if (!ok) return setTried(true);
     try {
       await api.deleteAllData();
+        clearAiPreferences();
       localStorage.clear();
       // A fresh start, as if the app had never been opened.
       history.replaceState(null, '', location.pathname + location.search);

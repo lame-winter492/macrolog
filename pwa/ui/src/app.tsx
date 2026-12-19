@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ApiError } from './api';
-import { EASE, reducedMotion } from './anim';
+import { EASE, reducedMotion, useReducedMotion } from './anim';
 import { Icon } from './components/Icon';
+import { Menu } from './components/Menu';
 import { Sheet, SheetHead, modals, usePhone } from './components/Sheet';
 import type { IconName } from './components/web-icons';
 import { ErrorState } from './components/States';
@@ -136,35 +137,34 @@ function Shell(props: { route: string }) {
   const previousTab = useRef(section);
   const openModals = modals.use();
   const lastRoute = useRef(route);
+  const reduce = useReducedMotion();
 
   useLayoutEffect(() => {
     const from = lastRoute.current;
     lastRoute.current = route;
     const page = main.current?.querySelector<HTMLElement>(':scope > .page');
-    if (!phone || from === route || !page || reducedMotion()) return;
+    if (!phone || from === route || !page || reduce) return;
     const fromSection = sectionOf(from);
-    // Calendar day changes and in-page tabs aren't page pushes.
+    // Keep fixed headers anchored to the viewport. Only drill-downs slide.
     const foodDepth = (path: string) => path.startsWith('/foods/') || path.startsWith('/meals/') ? 1 : 0;
-    const direction = fromSection === section
-      ? (section === 'foods' ? foodDepth(route) - foodDepth(from) : 0)
-      : Math.sign(MOBILE_TABS.findIndex((tab) => tab.id === section) - MOBILE_TABS.findIndex((tab) => tab.id === fromSection));
-    if (!direction) return;
-    const slide = page.animate([{ transform: 'translateX(' + direction * 14 + 'px)' }, { transform: 'translateX(0)' }],
-      { duration: 185, easing: EASE });
-    return () => slide.cancel();
-  }, [route, section, phone]);
+    const push = fromSection === 'foods' && section === 'foods' ? foodDepth(route) - foodDepth(from) : 0;
+    if (!push && fromSection === section) return;
+    const entry = page.animate(push
+      ? [{ opacity: .8, transform: `translateX(${push * 16}px)` }, { opacity: 1, transform: 'none' }]
+      : [{ opacity: .78 }, { opacity: 1 }],
+      { duration: push ? 260 : 180, easing: EASE });
+    return () => entry.cancel();
+  }, [route, section, phone, reduce]);
 
   useLayoutEffect(() => {
-    const changed = previousTab.current !== section;
+    const from = previousTab.current;
     previousTab.current = section;
-    if (!__PWA__ || !phone || !changed || reducedMotion()) return;
+    if (!__PWA__ || !phone || reduce || from === section || from === 'today') return;
     const pulse = tabSeat.current?.animate([
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.13, .94)', offset: .46 },
-      { transform: 'scale(1)' },
+      { transform: 'scale(1)' }, { transform: 'scale(1.13, .94)', offset: .46 }, { transform: 'scale(1)' },
     ], { duration: 230, easing: EASE });
     return () => pulse?.cancel();
-  }, [phone, section]);
+  }, [phone, section, reduce]);
 
   useEffect(() => {
     if (!nativeMobile) return;
@@ -259,14 +259,18 @@ function Shell(props: { route: string }) {
       </nav>
 
       <main ref={main} id="main" tabIndex={-1}>
-        {section === 'today' && <Today route={route} />}
+        {section === 'today' && <Today route={route} menu={
+          <Menu label={t.nav.label} items={MOBILE_TABS.map(({ id, icon, href }) => ({
+            label: t.nav[id], icon, onSelect: () => navigate(href.slice(1)),
+          }))} />
+        } />}
         {section === 'foods' && <Foods route={route} />}
         {section === 'settings' && <Settings />}
         {section === 'trends' && <Later key="trends" name="trends" load={load.trends} with={{ route }} />}
         {section === 'plan' && <Later key="plan" name="plan" load={load.plan} with={{ route }} />}
       </main>
 
-      {!nativeMobile && <nav class="bar" aria-label={t.nav.label} hidden={openModals.length > 0}
+      {!nativeMobile && section !== 'today' && <nav class="bar" aria-label={t.nav.label} hidden={openModals.length > 0}
         style={__PWA__ ? { '--nav-index': MOBILE_TABS.findIndex((tab) => tab.id === section) } : undefined}>
         {__PWA__ && <span class="bar-seat-track" aria-hidden="true"><span ref={tabSeat} class="bar-seat" /></span>}
         {MOBILE_TABS.map((n) => <BarLink key={n.id} n={n} on={section === n.id} />)}
@@ -285,7 +289,7 @@ function BarLink(props: { n: (typeof NAV)[number]; on: boolean }) {
   return (
     <a href={props.n.href} aria-label={t.nav[props.n.id]} aria-current={props.on ? 'page' : undefined}>
       <Icon name={props.n.icon} size={24} />
-      {t.nav[props.n.id]}
+      <span>{t.nav[props.n.id]}</span>
     </a>
   );
 }

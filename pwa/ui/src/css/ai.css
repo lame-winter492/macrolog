@@ -1,0 +1,22 @@
+.ai-settings .ai-key { max-width: 440px; }
+.ai-error { color: var(--danger); font-size: .875rem; }
+.ai-entry { margin-block: 4px 8px; }
+.ai-recipe-button { margin-block: 10px 12px; }
+.ai-workflow { width: 100%; max-width: 760px; margin-inline: auto; }
+.ai-workflow .ai-text-box { display: block; }
+.ai-text-box textarea { display: block; resize: vertical; min-height: 120px; }
+.ai-key-prompt { padding: 14px; border: 1px solid var(--rule-field); border-radius: 8px; }
+.ai-photo { min-width: 0; }
+.ai-photo input { max-width: 100%; }
+.ai-photo-preview { display: block; max-width: 100%; max-height: 220px; object-fit: contain; object-position: left; border-radius: 8px; }
+.ai-review-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.ai-review-row { padding: 12px; border: 1px solid var(--rule-field); border-radius: 8px; min-width: 0; }
+.ai-review-summary { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; overflow-wrap: anywhere; }
+.ai-review-summary > div { flex: 1 1 180px; }
+.ai-match { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); min-width: 0; }
+.ai-workflow-foot { gap: 8px; flex-wrap: wrap; }
+.ai-workflow-foot .btn { flex: 1 1 auto; white-space: normal; text-align: center; }
+@media (max-width: 599px) {
+  .ai-review-row { padding: 10px; }
+  .ai-workflow-foot .btn { min-width: 0; }
+}

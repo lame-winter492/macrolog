@@ -25,6 +25,8 @@ export const foodForm = store<FoodFormRequest | null>(null);
 export interface RecipeRequest {
   food_id: number | null;
   name?: string;
+  /** Opens the optional AI ingredient review with this text, without sending it. */
+  aiText?: string;
   onSaved?: (f: Food) => void;
 }
 export const recipeForm = store<RecipeRequest | null>(null);

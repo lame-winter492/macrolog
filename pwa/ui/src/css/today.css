@@ -14,11 +14,12 @@
 .when .steps { display: flex; align-items: center; flex: none; }
 .when .today-jump { min-width: 56px; padding-inline: 8px; }
 
-.week { display: flex; gap: 4px; flex: none; position: relative; }
+.week { --gap: 4px; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gap); position: relative; }
 .week-selection {
-  position: absolute; inset: 0 auto 0 0; width: 0; visibility: hidden; pointer-events: none;
+  position: absolute; inset: 0; grid-column: 1 / 2; pointer-events: none;
   background: color-mix(in srgb, var(--focus) 12%, var(--raised)); border-radius: 9px;
-  transition: transform var(--panel) var(--ease), width var(--panel) var(--ease);
+  transform: translateX(calc(var(--selected-day) * (100% + var(--gap))));
+  transition: transform var(--panel) var(--ease);
 }
 .week button {
   position: relative;
@@ -32,14 +33,18 @@
 .week button span { position: relative; white-space: nowrap; }
 .week button.on { color: var(--focus); font-weight: 600; }
 .week .week-track { width: 22px; height: 30px; display: flex; align-items: flex-end; background: var(--raised); border-radius: 4px; overflow: hidden; }
-.week-track i { width: 100%; background: var(--dial-fill); opacity: .6; transition: height var(--fast) var(--ease); }
+.week-track i {
+  width: 100%; height: 100%; background: var(--dial-fill); opacity: .6; transform-origin: bottom;
+  transition: transform var(--panel) var(--ease), opacity var(--fast) var(--ease);
+}
 .week .on .week-track i { opacity: 1; }
 
 .today .day { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 48px; align-items: start; }
 @media (min-width: 900px) and (min-height: 820px) { .day .left { position: sticky; top: 24px; } }
 .today .summary { min-width: 0; }
 .today .figure { margin: 0; }
-.today .figure, .today .dial-center, .today .macro-part, .today .diary { animation: content-in var(--panel) var(--ease); }
+.today .dial-center, .today .diary { animation: content-in var(--menu) var(--ease); }
+.dial-hands { display: none; }
 .dial-frame { position: relative; width: 100%; aspect-ratio: 1; max-width: 380px; margin-inline: auto; }
 .calorie-dial { display: block; width: 100%; height: auto; }
 .calorie-dial .empty { fill: var(--ink-2); opacity: .48; }
@@ -145,66 +150,89 @@
 /* Compact phone layout: fixed row widths keep date navigation and the macro fractions stable. */
 .mini-head { display: none; }
 @media (max-width: 899px) {
-  .day-head { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+  .day-head { grid-template-columns: minmax(0, 1fr); margin-bottom: 4px; }
   .when { gap: 6px; }
-  .when h1 { font-size: 1.375rem; }
-  .when h1 .date { font-size: .8125rem; line-height: 1.125rem; }
+  .when h1 { flex: 1; container-type: inline-size; }
+  .when .calendar { font: 400 .9375rem/1.375rem var(--font); letter-spacing: normal; }
+  .when h1 .date {
+    display: flex; align-items: center; gap: 4px; min-height: 44px; margin: 0;
+    color: var(--ink); font-size: 1.1875rem; font-weight: 600; letter-spacing: -.025em;
+  }
+  .date .icon { color: var(--ink-3); transition: transform var(--menu) var(--ease); }
+  .date[aria-expanded='true'] .icon { transform: rotate(180deg); }
+  .when .date:active, .when .date[aria-expanded='true'] { color: var(--focus); }
+  .when .short-date { display: none; }
+  .when .short-date small { display: block; font-size: .75rem; line-height: 1rem; color: var(--ink-2); }
+  @container (max-width: 157px) {
+    .when .full-date { display: none; }
+    .when .short-date { display: block; }
+  }
+  @container (max-width: 205px) {
+    .when .date:has(small) .full-date { display: none; }
+    .when .date:has(small) .short-date { display: block; }
+  }
   .when .steps { margin-right: -6px; }
-  .when .steps .ib { width: 36px; }
-  .when .today-jump { min-width: 48px; font-size: .8125rem; padding-inline: 6px; }
-  .week { justify-content: space-between; gap: 4px; }
-  .week button { flex: 1 1 0; min-width: 0; }
+  .when .steps .ib { width: 44px; }
+  .when .btn.today-jump { min-width: 48px; padding-inline: 4px; color: var(--focus); font-size: .8125rem; }
+  .when .today-jump:disabled { visibility: hidden; }
+  .week { --gap: 2px; }
+  .week button { min-width: 0; }
   .today .day { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .dial-frame { max-width: 320px; }
-  .dial-number { font-size: clamp(2.2rem, 12vw, 3.25rem); }
-  .dial-total-slot { min-height: 58px; }
-  .summary-loading { min-height: 420px; }
-  .macros { gap: 12px; }
+  .summary-loading { min-height: 0; }
   .macro-value .t-large { font-size: 1.1875rem; line-height: 1.5rem; }
   .macro-part .known { margin-top: 4px; }
   .meal-heading { min-height: 48px; }
   .meal-add { width: 44px; height: 44px; }
   .mini-head {
-    position: fixed; z-index: 2; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
-    padding: 12px 16px 11px; background: var(--page); border-bottom: 1px solid var(--rule); transform: translateY(-102%); visibility: hidden;
+    position: fixed; z-index: 2; inset: 0 0 auto 0; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px var(--mobile-inset, 16px) 11px; background: var(--page); border-bottom: 1px solid var(--rule); transform: translateY(-102%); visibility: hidden;
     transition: transform var(--menu) var(--ease), visibility var(--menu);
   }
   .mini-head.on { transform: none; visibility: visible; }
   .mini-head b { font-weight: 600; }
-  .mini-head span { color: var(--ink-3); }
-}
-@media (max-width: 380px) {
-  .macros .name { min-height: 2.25rem; }
-  .macros { gap: 8px; }
-  .when h1 { font-size: 1rem; font-stretch: 100%; }
-  .when h1 > span { white-space: nowrap; }
-  .when .steps .ib { width: 32px; }
-  .when .today-jump { min-width: 44px; padding-inline: 4px; }
-}
+  .mini-head span { display: flex; align-items: center; gap: 6px; color: var(--ink-2); white-space: nowrap; }
 
-@media (max-width: 899px) {
-  .today .day-head { margin-bottom: 4px; }
-  .today .when h1 > span:first-child, .today .today-jump:disabled { display: none; }
-  .today .when h1 .date { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
-  .today .summary:has(.log-now) {
-    display: flex; flex-direction: column; justify-content: space-evenly;
-    min-height: calc(100svh - 174px);
+  /* Size the opening screen from the stable viewport, independent of the keyboard.
+     Reserve the same space before the day arrives and when the values change. */
+  .today .day:has(.log-now, .summary-loading) { gap: calc(56px + env(safe-area-inset-bottom)); }
+  .today .summary:has(.log-now, .summary-loading) {
+    --screen: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; justify-content: space-between;
+    min-height: calc(var(--screen) - 96px); padding-top: clamp(8px, 2svh, 24px);
   }
-  .today .dial-frame { width: min(100%, clamp(158px, 100svh - 435px, 360px)); container-type: inline-size; }
+  .today .dial-frame { width: min(100%, clamp(164px, var(--screen) - 384px, 360px)); container-type: inline-size; }
+  .dial-hands {
+    display: flex; justify-content: space-between; align-items: end;
+    position: absolute; inset: auto -6% -3%; color: var(--ink); opacity: .27;
+    pointer-events: none; user-select: none;
+  }
+  .dial-hands pre { font: 1.62cqw/1 monospace; letter-spacing: 0; font-variant-ligatures: none; }
+  .dial-hands pre:last-child { transform: scaleX(-1); }
+  /* Slow, barely perceptible movement without changing the layout. */
+  :root:not(.reduce-motion) .dial-hands { animation: palms-drift 12s ease-in-out infinite alternate; }
+  @keyframes palms-drift {
+    from { opacity: .22; transform: translateY(2px); }
+    to { opacity: .29; transform: translateY(-2px); }
+  }
   .today .dial-number { font-size: min(14cqw, 3.25rem); }
-  .today .dial-center { font-size: min(5.5cqw, 1rem); }
-  .today .dial-total-slot { min-height: 42px; margin-top: 8px; }
-  .today .macro-part { margin: 12px 0 16px; }
-  .today .macros .name { min-height: 20px; font-size: clamp(.7rem, 3.35vw, .8125rem); }
-  .today .macro-part .known { min-height: 0; }
+  .today .dial-center { font-size: clamp(.75rem, 5.5cqw, 1rem); line-height: 1.25; }
+  .today .dial-words { font-size: clamp(.8125rem, 6cqw, 1.25rem); }
+  .today .dial-total-slot { min-height: 42px; margin-top: 16px; }
+  .today .macro-part { margin: 14px 0 18px; }
+  .today .macros { gap: clamp(8px, 3vw, 14px); }
+  .today .macros .name { min-height: 20px; font-size: clamp(.75rem, 3.35vw, .8125rem); }
+  .today .macros li, .today .macro-part .known { text-align: center; }
+  .today .macro-value { justify-content: center; }
   .log-now { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 12px; width: min(100%, 400px); margin-inline: auto; }
   .log-now .btn .icon { margin: 0; }
   .log-now .btn { min-height: 60px; border-radius: 20px; padding: 0; font-size: 1.125rem; }
   .log-now .scan-now { background: var(--raised); border-color: transparent; }
   .today .right .week { margin: 12px 0 24px; }
-  .today .day:has(.log-now) { gap: 56px; }
 }
-@media (max-width: 899px) {
-  .today .macros li, .today .macro-part .known { text-align: center; }
-  .today .macro-value { justify-content: center; }
+@media (max-width: 899px) and (max-height: 540px) {
+  .today .dial-frame { width: min(100%, 150px); }
+  .today .dial-total-slot { margin-top: 8px; }
+  .today .macro-part { margin: 8px 0; }
+  .log-now { grid-template-columns: minmax(0, 1fr) 52px; }
+  .log-now .btn { min-height: 52px; }
 }

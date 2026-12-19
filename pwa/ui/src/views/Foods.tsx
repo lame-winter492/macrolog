@@ -103,6 +103,7 @@ function ScanSheet() {
       <SheetHead title={t.scan.title} onClose={close} />
       <div class="sheet-body">
         <ScanFlow
+          source="foods"
           onFood={(f) => {
             close();
             openFood(f);

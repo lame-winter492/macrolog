@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { nativeMobile } from './native-mobile';
+import { store } from './store';
 
 export type MotionPref = 'on' | 'system' | 'off';
 const KEY = 'motion';
@@ -15,10 +16,15 @@ export const reducedMotion = () => {
   return p === 'off' || (p === 'system' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
 };
 
-/** Applies the preference to the page (CSS turns motion off under `html.reduce-motion`). */
+// A change while a transition is running must also stop JS animations.
+const reduction = store(reducedMotion());
+export const useReducedMotion = () => reduction.use();
+
 export function applyMotion(pref: MotionPref = motionPref()) {
   localStorage.setItem(KEY, pref);
-  document.documentElement.classList.toggle('reduce-motion', reducedMotion());
+  const reduce = reducedMotion();
+  document.documentElement.classList.toggle('reduce-motion', reduce);
+  reduction.set(reduce);
 }
 
 export function watchSystemMotion() {
@@ -34,11 +40,12 @@ const easeOut = (p: number) => 1 - Math.pow(1 - p, 4);
 export function useAnimatedNumber(target: number, duration = 420): number {
   const [value, setValue] = useState(target);
   const current = useRef(target);
+  const instant = useReducedMotion() || duration <= 0;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const from = current.current;
     if (from === target) return;
-    if (reducedMotion()) {
+    if (instant) {
       current.current = target;
       setValue(target);
       return;
@@ -54,7 +61,7 @@ export function useAnimatedNumber(target: number, duration = 420): number {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
+  }, [target, duration, instant]);
 
-  return value;
+  return instant ? target : value;
 }

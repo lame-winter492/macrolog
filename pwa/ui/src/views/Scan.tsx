@@ -1,82 +1,148 @@
 // Reading a code from the camera, a photo or the keyboard, and what to do with what it says.
-import type { IScannerControls } from '@zxing/browser';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { act, fail } from '../actions';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { act } from '../actions';
 import { api, type CodeResult, type Food } from '../api';
 import { TextField } from '../components/Fields';
 import { FoodRow, TableGroup, arrowThrough, useOwnFoods } from '../components/FoodList';
 import { Icon } from '../components/Icon';
+import { errorText } from '../components/States';
 import { toast } from '../components/Toast';
-import { useDebounced } from '../data';
+import { asApiError, useDebounced } from '../data';
 import { t } from '../strings';
-import { draftOf, emptyDraft, foodForm } from '../ui';
+import { adding, draftOf, emptyDraft, foodForm, scanning } from '../ui';
 import { Problem } from './Online';
-
-// Loaded on first use: the reading library is larger than the rest of the app.
-const zxing = () => import('@zxing/browser');
+import { readPhoto, startCamera, type ScanCode } from './scan-camera';
+import '../css/scanner.css';
 
 type Answer = Exclude<CodeResult, { kind: 'own' } | { kind: 'found' }>;
+type ScanSource = 'add' | 'foods';
+type ScanProps = { source: ScanSource; onFood: (f: Food) => void; onSearch: () => void };
+
+const sourceOpen = (source: ScanSource) => source === 'add' ? adding.get() !== null : scanning.get();
+const subscribeSource = (source: ScanSource, listener: () => void) =>
+  source === 'add' ? adding.subscribe(listener) : scanning.subscribe(listener);
 
 /** The whole way from a code to a food. `onFood` gets one that is saved. */
-export function ScanFlow(props: { onFood: (f: Food) => void; onSearch: () => void }) {
-  const [asked, setAsked] = useState<{ code: string; format: string | null } | null>(null);
+export function ScanFlow(props: ScanProps) {
+  const add = adding.use();
+  const foods = scanning.use();
+  const open = props.source === 'add' ? add !== null : foods;
+  // Sheets retain their children briefly during exit. End this session as soon
+  // as its owner closes, while retaining the surrounding fullscreen layout.
+  return <div class="scan-flow">{open && <ScanSession {...props} />}</div>;
+}
+
+function ScanSession(props: ScanProps) {
+  const [asked, setAsked] = useState<ScanCode | null>(null);
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attaching, setAttaching] = useState(false);
+  const pending = useRef(false);
+  const query = useRef<ScanCode | null>(null);
+  const mounted = useRef(true);
+  const resultPane = useRef<HTMLDivElement>(null);
+  const live = () => mounted.current && sourceOpen(props.source);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    const off = subscribeSource(props.source, () => {
+      if (!sourceOpen(props.source)) mounted.current = false;
+    });
+    return () => { mounted.current = false; off(); };
+  }, [props.source]);
+  useLayoutEffect(() => {
+    if (!busy && !attaching && (answer || failure) && answer?.kind !== 'invalid') {
+      resultPane.current?.focus({ preventScroll: true });
+    }
+  }, [answer, failure, busy, attaching]);
+
+  const onFood = (food: Food) => { if (live()) props.onFood(food); };
 
   const reset = () => {
+    query.current = null;
     setAsked(null);
     setAnswer(null);
+    setFailure(null);
     setAttaching(false);
   };
   const look = async (code: string, format: string | null) => {
-    setAsked({ code, format });
+    if (!live() || pending.current || !code.trim()) return;
+    pending.current = true;
+    const request = { code, format };
+    query.current = request;
+    setAsked(request);
+    setAnswer(null);
+    setFailure(null);
+    setAttaching(false);
     setBusy(true);
     try {
       const r = await api.lookupCode(code, format);
-      if (r.kind === 'own') props.onFood(r.food);
+      if (!live()) return;
+      if (r.kind === 'own') onFood(r.food);
       else if (r.kind === 'found') {
-        foodForm.set({ draft: r.draft, note: t.scan.result.found, onSaved: props.onFood });
+        foodForm.set({ draft: r.draft, note: t.scan.result.found, onSaved: onFood });
         reset();
       } else setAnswer(r);
     } catch (e) {
-      fail(e);
-      reset();
+      if (live()) setFailure(errorText(asApiError(e)));
     } finally {
-      setBusy(false);
+      pending.current = false;
+      if (live()) setBusy(false);
     }
   };
-  const create = (code: string | null) => foodForm.set({ draft: emptyDraft({ code }), onSaved: props.onFood });
+  const retry = () => {
+    // The consent action can finish after the user has left this result.
+    if (asked && query.current === asked) void look(asked.code, asked.format);
+  };
+  const create = (code: string | null) => {
+    if (live()) foodForm.set({ draft: emptyDraft({ code }), onSaved: onFood });
+  };
   const attach = async (f: Food, code: string) => {
-    const saved = await act(() => api.saveFood({ ...draftOf(f), code }, f.accepted_warnings));
-    if (!saved) return;
-    toast(t.scan.attached(saved.name));
-    props.onFood(saved);
+    if (!live() || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const saved = await act(() => api.saveFood({ ...draftOf(f), code }, f.accepted_warnings));
+      if (!saved) return;
+      toast(t.scan.attached(saved.name));
+      onFood(saved);
+    } finally {
+      pending.current = false;
+      if (live()) setBusy(false);
+    }
   };
 
-  if (busy) return <p class="scan-note ink-2" role="status">{t.scan.looking}</p>;
-  if (!answer || !asked) return <Scanner onCode={(c, f) => void look(c, f)} />;
+  if (busy && !attaching) return <div class="scan-progress" role="status"><p>{t.scan.looking}</p><p class="scan-code">{asked?.code}</p></div>;
+  if (!asked) return <Scanner source={props.source} onCode={({ code, format }) => void look(code, format)} />;
   const s = t.scan;
   const again = (
     <button type="button" class="btn quiet" onClick={reset}>
       {s.again}
     </button>
   );
+  if (failure) return (
+    <div class="stack scan-answer" ref={resultPane} tabIndex={-1}>
+      <p class="scan-code">{asked.code}</p>
+      <p role="alert">{failure}</p>
+      <div class="actions"><button class="btn primary" type="button" onClick={retry}>{t.common.tryAgain}</button>{again}</div>
+    </div>
+  );
+  if (!answer) return null;
   if (answer.kind === 'invalid')
     return (
       <div class="stack">
-        <CodeField start={asked.code} error={s.result.invalid} onCode={(c) => void look(c, null)} />
+        <CodeField key={asked.code} start={asked.code} error={s.result.invalid} onCode={(c) => void look(c, null)} />
         <div class="actions">{again}</div>
       </div>
     );
-  if (attaching && answer.kind === 'custom') return <AttachList onPick={(f) => void attach(f, answer.code)} onBack={() => setAttaching(false)} />;
+  if (attaching && answer.kind === 'custom') return <AttachList busy={busy} onPick={(f) => void attach(f, answer.code)} onBack={() => setAttaching(false)} />;
   return (
-    <div class="stack scan-answer" role="status">
-      <p class="code ink-3">{asked.code}</p>
+    <div class="stack scan-answer" ref={resultPane} tabIndex={-1}>
+      <p class="scan-code" role="status">{asked.code}</p>
       {(answer.kind === 'lookup_off' || answer.kind === 'offline' || answer.kind === 'rate_limited') && (
         <>
           <div class="stack-s">
-            <Problem problem={answer} what="code" retry={() => void look(asked.code, asked.format)} onNotNow={reset} />
+            <Problem problem={answer} what="code" retry={retry} onNotNow={reset} />
           </div>
           <div class="actions">
             <button type="button" class="btn" onClick={() => create(answer.code ?? asked.code)}>
@@ -88,7 +154,7 @@ export function ScanFlow(props: { onFood: (f: Food) => void; onSearch: () => voi
       )}
       {answer.kind === 'not_found' && (
         <>
-          <p>{s.result.not_found}</p>
+          <p role="status">{s.result.not_found}</p>
           <div class="actions">
             <button type="button" class="btn primary" onClick={() => create(answer.code)}>
               {s.addYourself}
@@ -102,7 +168,7 @@ export function ScanFlow(props: { onFood: (f: Food) => void; onSearch: () => voi
       )}
       {answer.kind === 'restricted' && (
         <>
-          <p>{s.result.restricted}</p>
+          <p role="status">{s.result.restricted}</p>
           <div class="actions">
             <button type="button" class="btn primary" onClick={props.onSearch}>
               {s.searchFoods}
@@ -116,7 +182,7 @@ export function ScanFlow(props: { onFood: (f: Food) => void; onSearch: () => voi
       )}
       {answer.kind === 'custom' && (
         <>
-          <p>{s.result.custom}</p>
+          <p role="status">{s.result.custom}</p>
           <div class="actions">
             <button type="button" class="btn primary" onClick={() => create(answer.code)}>
               {s.newWithCode}
@@ -132,17 +198,22 @@ export function ScanFlow(props: { onFood: (f: Food) => void; onSearch: () => voi
   );
 }
 
-function AttachList(props: { onPick: (f: Food) => void; onBack: () => void }) {
+function AttachList(props: { busy: boolean; onPick: (f: Food) => void; onBack: () => void }) {
   const [text, setText] = useState('');
+  const field = useRef<HTMLInputElement>(null);
   const query = useDebounced(text.trim(), 60);
   const own = useOwnFoods(query);
+  useLayoutEffect(() => { field.current?.focus({ preventScroll: true }); }, []);
   return (
-    <div onKeyDown={arrowThrough}>
-      <TextField label={t.scan.attachTitle} value={text} onChange={setText} search autofocus />
-      <ul class="food-list">{own.data?.items.map((f) => <FoodRow key={f.id} food={f} onOpen={() => props.onPick(f)} />)}</ul>
-      <TableGroup query={query} render={(h) => <FoodRow key={h.food.id} food={h.food} matched={h.matched} onOpen={() => props.onPick(h.food)} />} />
+    <div onKeyDown={arrowThrough} aria-busy={props.busy}>
+      <div inert={props.busy}>
+        <TextField label={t.scan.attachTitle} value={text} onChange={setText} search inputRef={field} />
+        <ul class="food-list">{own.data?.items.map((f) => <FoodRow key={f.id} food={f} onOpen={() => props.onPick(f)} />)}</ul>
+        <TableGroup query={query} render={(h) => <FoodRow key={h.food.id} food={h.food} matched={h.matched} onOpen={() => props.onPick(h.food)} />} />
+      </div>
+      {props.busy && <p role="status">{t.common.loading}</p>}
       <div class="actions" style={{ marginTop: '16px' }}>
-        <button type="button" class="btn quiet" onClick={props.onBack}>
+        <button type="button" class="btn quiet" onClick={props.onBack} disabled={props.busy}>
           {t.common.back}
         </button>
       </div>
@@ -152,6 +223,10 @@ function AttachList(props: { onPick: (f: Food) => void; onBack: () => void }) {
 
 function CodeField(props: { start?: string; error?: string; onCode: (c: string) => void; autofocus?: boolean }) {
   const [typed, setTyped] = useState(props.start ?? '');
+  const field = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (props.autofocus || props.error) field.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <form
       class="code-field"
@@ -160,7 +235,7 @@ function CodeField(props: { start?: string; error?: string; onCode: (c: string) 
         if (typed.trim()) props.onCode(typed.trim());
       }}
     >
-      <TextField label={t.scan.code} value={typed} onChange={setTyped} maxLength={200} error={typed === props.start && props.error} autofocus={props.autofocus || !!props.error} />
+      <TextField label={t.scan.code} value={typed} onChange={setTyped} maxLength={200} error={typed === props.start && props.error} inputRef={field} />
       <button type="submit" class="btn primary" disabled={!typed.trim()}>
         {t.scan.use}
       </button>
@@ -168,130 +243,207 @@ function CodeField(props: { start?: string; error?: string; onCode: (c: string) 
   );
 }
 
-function Scanner(props: { onCode: (code: string, format: string | null) => void }) {
+type ScanMode = 'camera' | 'manual' | 'picking' | 'reading' | 'photo-failed';
+type CameraState = 'starting' | 'on' | 'blocked' | 'noCamera' | 'failed';
+
+function Scanner(props: { source: ScanSource; onCode: (result: ScanCode) => void }) {
   const s = t.scan;
   const video = useRef<HTMLVideoElement>(null);
+  const guide = useRef<HTMLDivElement>(null);
   const [attempt, retry] = useState(0);
-  const [manual, setManual] = useState(false);
-  const paused = !!foodForm.use() || manual;
+  const [mode, setMode] = useState<ScanMode>('camera');
+  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
+  const formOpen = !!foodForm.use();
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
-  const [camera, setCamera] = useState('');
-  const [state, setState] = useState<'starting' | 'on' | 'none'>('starting');
-  const [note, setNote] = useState(s.starting);
+  const [preferredCamera, setPreferredCamera] = useState('');
+  const [currentCamera, setCurrentCamera] = useState('');
+  const [state, setState] = useState<CameraState>('starting');
+  const cameraFailed = useRef(false);
+  const cameraStop = useRef<(() => void) | null>(null);
+  const photoJob = useRef<AbortController | null>(null);
   const sent = useRef(false);
-  const finish = (code: string, format: string | null) => {
-    if (!code.trim() || sent.current) return;
+  const mounted = useRef(true);
+  const live = () => mounted.current && sourceOpen(props.source);
+  const stopCamera = () => {
+    cameraStop.current?.();
+    cameraStop.current = null;
+  };
+  const stopPhoto = () => {
+    photoJob.current?.abort();
+    photoJob.current = null;
+  };
+  const finish = (result: ScanCode) => {
+    if (!result.code.trim() || sent.current || !live() || foodForm.get()) return;
     sent.current = true;
-    props.onCode(code.trim(), format);
+    stopCamera();
+    stopPhoto();
+    props.onCode(result);
   };
 
-  useEffect(() => {
-    if (paused) return;
-    let controls: IScannerControls | undefined;
-    let off = false;
-    setState('starting');
-    setNote(s.starting);
-    void (async () => {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotFoundError');
-        const { BrowserMultiFormatReader, BarcodeFormat } = await zxing();
-        if (off) return;
-        controls = await new BrowserMultiFormatReader().decodeFromVideoDevice(camera || undefined, video.current!, (r, _e, c) => {
-          if (off || !r || !r.getText().trim()) return;
-          c.stop();
-          finish(r.getText(), BarcodeFormat[r.getBarcodeFormat()] ?? null);
-        });
-        if (off) return controls.stop();
-        setState('on');
-        setNote(s.aim);
-        const current = (video.current?.srcObject as MediaStream | null)?.getVideoTracks()[0]?.getSettings().deviceId;
-        const list = await BrowserMultiFormatReader.listVideoInputDevices().catch(() => []);
-        if (current) list.sort((a, b) => Number(b.deviceId === current) - Number(a.deviceId === current));
-        if (!off) setCameras(list);
-      } catch (e) {
-        if (off) return;
-        const name = e instanceof Error ? e.name : '';
-        setState('none');
-        setNote(name === 'NotAllowedError' || name === 'SecurityError' ? s.blocked : name === 'NotFoundError' || name === 'OverconstrainedError' ? s.noCamera : s.failed);
-      }
-    })();
-    return () => {
-      off = true;
-      controls?.stop();
+  useLayoutEffect(() => {
+    mounted.current = true;
+    const hide = () => {
+      stopCamera();
+      if (!cameraFailed.current) setState('starting');
+      setVisible(false);
     };
-  }, [camera, attempt, paused]);
+    const show = () => setVisible(document.visibilityState !== 'hidden');
+    const visibility = () => document.visibilityState === 'hidden' ? hide() : show();
+    const owner = subscribeSource(props.source, () => {
+      if (sourceOpen(props.source)) return;
+      mounted.current = false;
+      stopCamera();
+      stopPhoto();
+    });
+    const form = foodForm.subscribe(() => {
+      if (foodForm.get()) {
+        stopCamera();
+        if (photoJob.current) {
+          stopPhoto();
+          setMode('camera');
+        }
+      }
+    });
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', show);
+    return () => {
+      mounted.current = false;
+      owner();
+      form();
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
+      stopCamera();
+      stopPhoto();
+    };
+  }, [props.source]);
 
-  const photo = async (file: File | undefined) => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const before = note;
-    setNote(s.reading);
+  useLayoutEffect(() => {
+    if (mode !== 'camera' || !visible || formOpen || !live() || sent.current || cameraFailed.current || !video.current || !guide.current) return;
+    setState('starting');
+    const stop = startCamera(video.current, guide.current, preferredCamera, {
+      ready: () => setState('on'),
+      devices: (list, current) => {
+        setCameras(list);
+        setCurrentCamera(current || preferredCamera);
+      },
+      result: finish,
+      error: (e) => {
+        const name = e instanceof Error ? e.name : '';
+        cameraFailed.current = true;
+        setState(name === 'NotAllowedError' || name === 'SecurityError' ? 'blocked' : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'noCamera' : 'failed');
+      },
+    });
+    cameraStop.current = stop;
+    return () => {
+      stop();
+      if (cameraStop.current === stop) cameraStop.current = null;
+    };
+  }, [mode, preferredCamera, attempt, visible, formOpen, props.source]);
+
+  const resume = (defaultCamera = false) => {
+    stopCamera();
+    stopPhoto();
+    cameraFailed.current = false;
+    if (defaultCamera) setPreferredCamera('');
+    setState('starting');
+    setMode('camera');
+    retry((n) => n + 1);
+  };
+  const manual = () => {
+    stopCamera();
+    stopPhoto();
+    setMode('manual');
+  };
+  const pickPhoto = () => {
+    stopCamera();
+    stopPhoto();
+    setMode('picking');
+  };
+  const photo = async (file: File) => {
+    stopCamera();
+    stopPhoto();
+    const job = new AbortController();
+    photoJob.current = job;
+    setMode('reading');
     try {
-      const { BrowserMultiFormatReader, BarcodeFormat } = await zxing();
-      const r = await new BrowserMultiFormatReader().decodeFromImageUrl(url);
-      setNote(before);
-      finish(r.getText(), BarcodeFormat[r.getBarcodeFormat()] ?? null);
+      const result = await readPhoto(file, job.signal);
+      if (!live() || photoJob.current !== job) return;
+      if (result.code) finish(result);
+      else setMode('photo-failed');
     } catch {
-      setNote(s.photoNone);
+      if (live() && photoJob.current === job) setMode('photo-failed');
     } finally {
-      URL.revokeObjectURL(url);
+      if (photoJob.current === job) photoJob.current = null;
     }
   };
 
-  if (manual) return (
+  if (mode === 'manual') return (
     <div class="stack">
-      <CodeField onCode={(c) => finish(c, null)} autofocus />
-      <button type="button" class="btn" onClick={() => setManual(false)}>
+      <CodeField onCode={(code) => finish({ code, format: null })} autofocus />
+      <button type="button" class="btn" onClick={() => resume()}>
         <Icon name="barcode.viewfinder" size={20} />{s.camera}
       </button>
     </div>
   );
 
+  const on = mode === 'camera' && state === 'on' && visible && !formOpen;
+  const failed = mode === 'camera' && state !== 'starting' && state !== 'on';
+  const note = mode === 'reading' ? s.reading : mode === 'photo-failed' ? s.photoNone : mode === 'picking' ? s.photo : on ? s.aim : failed ? s[state] : s.starting;
+  const camera = on ? currentCamera : preferredCamera || currentCamera;
+  const selectedCamera = cameras.some((c) => c.deviceId === camera) ? camera : '';
   return (
-    <div class="scanner">
-      <div>
-        <div class={`viewfinder ${state}`} hidden={state === 'none'}>
-          <video ref={video} muted playsInline />
-          <div class="scan-frame" aria-hidden="true">
-            <i /><i /><i /><i />
-            {state === 'starting' && <Icon name="barcode.viewfinder" size={52} />}
-          </div>
+    <div class={`scanner${on ? ' scanner-on' : ''}`}>
+      <video class="scanner-preview" ref={video} muted playsInline autoPlay aria-hidden="true" />
+      <div class="scanner-stage" aria-hidden="true">
+        <div class="scanner-guide" ref={guide}>
+          <i /><i /><i /><i />
+          {on ? <span class="scanner-line" /> : <Icon name="barcode.viewfinder" size={42} />}
         </div>
-        <p class="scan-note" role="status">
-          {note}
-        </p>
       </div>
-      {state === 'none' && <button class="btn primary" type="button" onClick={() => { setCamera(''); retry(attempt + 1); }}>
-        <Icon name="barcode.viewfinder" size={22} />{s.again}
-      </button>}
-      <div class="scan-options">
-        <button class="btn" type="button" onClick={() => setManual(true)}>{s.code}</button>
-        <label class="btn file">
-          <Icon name="photo" size={16} />
-          {s.photo}
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const input = e.currentTarget;
-              void photo(input.files?.[0]).then(() => (input.value = ''));
-            }}
-          />
-        </label>
-      </div>
-      {state === 'on' && cameras.length > 1 && (
-          <label class="box select camera">
+      <div class="scanner-controls">
+        <p class="scanner-status" role="status">{note}</p>
+        {(failed || mode !== 'camera') && <button class="btn scanner-retry" type="button" onClick={() => resume(failed)}>
+          <Icon name="barcode.viewfinder" size={20} />{failed ? t.common.tryAgain : s.camera}
+        </button>}
+        <div class="scanner-options">
+          <button class="btn" type="button" onClick={manual}>{s.code}</button>
+          <label class="btn scanner-file">
+            <Icon name="photo" size={20} />{s.photo}
+            <input
+              type="file"
+              accept="image/*"
+              aria-label={s.photo}
+              onClick={pickPhoto}
+              onCancel={() => { if (mode === 'picking') resume(); }}
+              onChange={(e) => {
+                const input = e.currentTarget;
+                const file = input.files?.[0];
+                input.value = '';
+                if (file) void photo(file);
+                else resume();
+              }}
+            />
+          </label>
+        </div>
+        {mode === 'camera' && cameras.length > 1 && (
+          <label class="scanner-camera">
             <span class="sr">{s.camera}</span>
-            <select value={camera} onChange={(e) => setCamera(e.currentTarget.value)}>
-              {cameras.map((c, i) => (
-                <option key={c.deviceId} value={c.deviceId}>
-                  {c.label || s.cameraN(i + 1)}
-                </option>
-              ))}
+            <select value={selectedCamera} onChange={(e) => {
+              stopCamera();
+              cameraFailed.current = false;
+              setState('starting');
+              setPreferredCamera(e.currentTarget.value);
+              retry((n) => n + 1);
+            }}>
+              {!selectedCamera && <option value="">{s.camera}</option>}
+              {cameras.map((c, i) => <option key={c.deviceId} value={c.deviceId}>{c.label || s.cameraN(i + 1)}</option>)}
             </select>
             <Icon name="chevron.down" size={14} />
           </label>
         )}
+      </div>
     </div>
   );
 }

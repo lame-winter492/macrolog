@@ -1,0 +1,215 @@
+/* The camera is a single surface, with high-contrast controls over its preview. */
+.scan-flow > .scanner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: clamp(370px, 70vh, 540px);
+  height: clamp(370px, 70dvh, 540px);
+  min-height: 370px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #101316;
+  color: #fff;
+  color-scheme: dark;
+}
+.scanner-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.scanner-on .scanner-preview { opacity: 1; }
+.scanner-stage {
+  position: relative;
+  flex: 1 0 130px;
+  min-height: 130px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.scanner-guide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(80%, 420px);
+  height: min(78%, 280px);
+  min-height: 100px;
+  border-radius: 18px;
+  color: #fff;
+  box-shadow: 0 0 0 150vmax rgb(0 0 0 / .26);
+}
+.scanner-guide i {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 0 solid currentColor;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / .5));
+}
+.scanner-guide i:nth-child(1) { inset: 0 auto auto 0; border-width: 3px 0 0 3px; border-top-left-radius: inherit; }
+.scanner-guide i:nth-child(2) { inset: 0 0 auto auto; border-width: 3px 3px 0 0; border-top-right-radius: inherit; }
+.scanner-guide i:nth-child(3) { inset: auto auto 0 0; border-width: 0 0 3px 3px; border-bottom-left-radius: inherit; }
+.scanner-guide i:nth-child(4) { inset: auto 0 0 auto; border-width: 0 3px 3px 0; border-bottom-right-radius: inherit; }
+.scanner-guide > .icon { color: #bdc5cc; }
+.scanner-line {
+  position: absolute;
+  inset: 50% 7% auto;
+  height: 2px;
+  border-radius: 2px;
+  background: #9af4c5;
+  box-shadow: 0 0 8px rgb(48 207 143 / .65);
+}
+.scanner-controls {
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: 12px;
+  padding: 18px 16px 16px;
+  background: linear-gradient(transparent, rgb(9 12 15 / .95) 35%, #090c0f);
+}
+.scanner-status {
+  min-height: 1.4em;
+  max-width: 36ch;
+  justify-self: center;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #000;
+}
+.scanner-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.scanner-controls .btn {
+  min-height: 52px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: #252b30;
+  color: #fff;
+  border: 1px solid #525b64;
+  border-radius: 14px;
+  white-space: normal;
+}
+.scanner-controls .btn:hover { background: #353d44; }
+.scanner-controls .scanner-retry {
+  background: #f0f3f5;
+  border-color: #f0f3f5;
+  color: #101316;
+  font-weight: 600;
+}
+.scanner-controls .scanner-retry:hover { background: #dce5eb; }
+.scanner-controls .btn:focus-visible, .scanner-file:focus-within, .scanner-camera:focus-within {
+  outline: 2px solid #a9d8ff;
+  outline-offset: 3px;
+}
+.scanner-file { position: relative; cursor: pointer; }
+.scanner-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.scanner-camera {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #525b64;
+  border-radius: 12px;
+  background: #252b30;
+}
+.scanner-camera select {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 36px 8px 12px;
+  color: #fff;
+  background: transparent;
+  text-overflow: ellipsis;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+}
+.scanner-camera option { background: #252b30; color: #fff; }
+.scanner-camera > .icon { position: absolute; right: 12px; pointer-events: none; }
+
+.scan-progress { display: grid; gap: 8px; padding-block: 36px; text-align: center; }
+.scan-code { font-size: .8125rem; color: var(--ink-3); overflow-wrap: anywhere; }
+.scan-answer:focus { outline: none; }
+.scan-flow .code-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.scan-flow .code-field .btn { margin-top: 4px; min-height: 48px; }
+
+/* Both Add and Foods use Sheet. Keep its dialog, navigation and focus handling,
+   and only change the geometry of the sheet containing a scan flow. */
+@media (max-width: 899px), (pointer: coarse) and (max-width: 1099px) {
+  dialog.overlay > .sheet:has(> .sheet-body > .scan-flow) {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .sheet:has(> .sheet-body > .scan-flow) > .handle { display: none; }
+  .sheet:has(> .sheet-body > .scan-flow) > .sheet-head {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    min-height: calc(60px + env(safe-area-inset-top));
+  }
+  .sheet > .sheet-body:has(> .scan-flow) {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    animation: none;
+  }
+  .sheet:has(> .sheet-body > .scan-flow > .scanner) {
+    --scanner-header: calc(60px + env(safe-area-inset-top));
+    background: #101316;
+  }
+  .sheet:has(> .sheet-body > .scan-flow > .scanner) > .sheet-head {
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+    background: linear-gradient(rgb(0 0 0 / .85), transparent);
+    color: #fff;
+  }
+  .sheet:has(> .sheet-body > .scan-flow > .scanner) > .sheet-head .ib {
+    width: 44px;
+    height: 44px;
+    color: #fff;
+    background: #20262b;
+    border: 1px solid #525b64;
+    border-radius: 50%;
+  }
+  .sheet:has(> .sheet-body > .scan-flow > .scanner) > .sheet-head .ib:focus-visible { outline-color: #a9d8ff; }
+  .sheet > .sheet-body:has(> .scan-flow > .scanner) {
+    padding: 0;
+    overscroll-behavior: contain;
+  }
+  .scan-flow:has(> .scanner) { display: flex; flex-direction: column; min-height: 100%; }
+  .scan-flow > .scanner {
+    flex: 1;
+    height: auto;
+    min-height: 340px;
+    border-radius: 0;
+    padding-top: var(--scanner-header, 60px);
+  }
+  .scanner-controls {
+    padding: 20px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px),
+       (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (max-width: 1099px) {
+  .scan-flow > .scanner { flex-direction: row; min-height: 300px; }
+  .scanner-stage { min-width: 0; }
+  .scanner-guide { width: min(80%, 390px); height: min(76%, 230px); }
+  .scanner-controls {
+    align-content: center;
+    width: min(46%, 350px);
+    padding-block: 12px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(90deg, transparent, rgb(9 12 15 / .95) 24%, #090c0f);
+  }
+}
+
+@media (forced-colors: active) {
+  .scanner-guide { forced-color-adjust: none; color: #fff; }
+  .scanner-controls .btn, .scanner-camera { border: 1px solid ButtonText; }
+}

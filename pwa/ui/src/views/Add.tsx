@@ -3,6 +3,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { copyEntries, fail, log, logSavedMeal } from '../actions';
+import { aiPreferences } from '../ai/preferences';
 import { api, type Day, type DiaryDate, type Entry, type Food, type LogItem, type ParsedItem, type SavedMeal, type Suggestions } from '../api';
 import { AmountChips, AmountFields, Worth, asAmount, startAmount, usePreview, type AmountDraft } from '../components/AmountEditor';
 import { EnergyField, NumberField, Select, TextField } from '../components/Fields';
@@ -20,6 +21,7 @@ import { useOverlay } from '../router';
 import { mealName, t } from '../strings';
 import { adding, emptyDraft, foodForm, recipeForm, viewedDay } from '../ui';
 import { OnlineGroup } from './Online';
+import { AiRecipeAction } from './AiRecipe';
 import { ScanFlow } from './Scan';
 import { figureWords } from './Today';
 
@@ -66,6 +68,7 @@ function Panel(props: { onClose: () => void }) {
     if (!request) return;
     if (request.meal_id !== undefined) setMeal(request.meal_id);
     if (request.food) setStep({ kind: 'amount', food: request.food });
+    else if (request.scan) setStep((current) => current.kind === 'scan' ? current : { kind: 'scan' });
     else if (!first.current) toSearch();
     first.current = false;
   }, [request]);
@@ -149,7 +152,7 @@ function Panel(props: { onClose: () => void }) {
             }}
           />
         )}
-        {step.kind === 'scan' && <ScanFlow onFood={open} onSearch={() => toSearch()} />}
+        {step.kind === 'scan' && <ScanFlow source="add" onFood={open} onSearch={() => toSearch()} />}
       </div>
       {!beside && step.kind === 'search' && day && (
         <footer class="sheet-foot add-foot">
@@ -180,6 +183,7 @@ function SearchStep(props: {
   onFocus: (select?: boolean) => void;
 }) {
   const { text, setText, onOpen, onAdd } = props;
+  const aiEnabled = aiPreferences.use().enabled;
   const query = useDebounced(text.trim(), 60);
   const own = useOwnFoods(query);
   const suggestKey = `suggest:${props.date}:${props.meal_id}`;
@@ -231,6 +235,7 @@ function SearchStep(props: {
           </button>
         }
       />
+      {aiEnabled && <ul class="action-list ai-entry"><AiRecipeAction text={text} onSaved={onOpen} /></ul>}
       {!query ? (
         currentSuggestions ? <Suggested {...props} suggestions={currentSuggestions} render={render} />
           : waitingSuggestions ? <div class="food-suggestions-pending"><Loading slow={suggestions.slow} /></div> : null
