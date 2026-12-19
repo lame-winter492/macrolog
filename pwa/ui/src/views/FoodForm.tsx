@@ -164,6 +164,9 @@ function Form(props: { request: FoodFormRequest; onDirty: () => void; onDone: ()
         <div class="sheet-body stack food-form">
 
           {request.note && <p class="ink-2">{request.note}</p>}
+          {request.labelSource && (
+            <p class="ink-2"><a href={request.labelSource} target="_blank" rel="noreferrer">{t.add.catalogSource}</a></p>
+          )}
           <TextField label={f.name} value={d.name} onChange={(name) => set({ name })} autofocus={!d.name} error={errors['food.name']} />
           {duplicate && (
             <div class="ask-line" data-ask>

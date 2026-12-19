@@ -80,7 +80,12 @@ function ScanSession(props: ScanProps) {
       if (!live()) return;
       if (r.kind === 'own') onFood(r.food);
       else if (r.kind === 'found') {
-        foodForm.set({ draft: r.draft, note: t.scan.result.found, onSaved: onFood });
+        foodForm.set({
+          draft: r.draft,
+          note: r.catalog_source ? t.add.catalogCheck : t.scan.result.found,
+          labelSource: r.catalog_source,
+          onSaved: onFood,
+        });
         reset();
       } else setAnswer(r);
     } catch (e) {

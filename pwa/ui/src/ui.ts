@@ -19,6 +19,7 @@ export interface FoodFormRequest {
   draft: FoodDraft;
   /** Shown above the form, such as where the values came from. */
   note?: string;
+  labelSource?: string;
   onSaved?: (f: Food) => void;
 }
 export const foodForm = store<FoodFormRequest | null>(null);

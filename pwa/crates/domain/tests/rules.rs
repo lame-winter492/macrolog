@@ -672,6 +672,54 @@ fn online_problems_are_answers() {
 }
 
 #[test]
+fn packaged_barilla_catalog_search_and_scan_are_offline() {
+    let mut a = app();
+    a.lang = "de";
+    let search = |a: &mut App, query: &str| a.call("search_catalog", json!({ "query": query }));
+    let hits = search(&mut a, "Barilla Pesto");
+    let hits = hits.as_array().unwrap();
+    assert_eq!(hits.len(), 4);
+    let names = ["8076809513746", "8076809523547", "8076809580724", "8076809581868"];
+    for (code, kcal) in names.into_iter().zip([492.0, 324.0, 492.0, 477.0]) {
+        let scanned = a.call("lookup_code", json!({ "code": code, "format": "EAN_13" }));
+        assert_eq!(scanned["kind"], "found");
+        assert!(scanned["catalog_source"].as_str().unwrap().starts_with("https://"));
+        same(&scanned["draft"]["nutrients"]["kcal"], kcal);
+        assert!(hits.iter().any(|h| h["draft"] == scanned["draft"]));
+        assert_eq!(search(&mut a, code)[0]["draft"], scanned["draft"]);
+    }
+    assert_eq!(search(&mut a, "Barilla Pesto Rosso").as_array().unwrap().len(), 1);
+    assert_eq!(search(&mut a, "Barilla Pesto Pistazie").as_array().unwrap().len(), 1);
+    assert!(search(&mut a, "oats").as_array().unwrap().is_empty());
+}
+
+#[test]
+fn off_modern_search_localizes_and_de_duplicates_hits() {
+    let mut a = app();
+    a.lang = "de";
+    a.call("set_settings", json!({ "changes": { "online_lookup": true } }));
+    let eu = json!({
+        "code": "8076809581868", "product_name": "Pesto", "product_name_de": "Pistazienpesto",
+        "brands": ["xx:barilla"], "countries": ["en:france", "en:germany"],
+        "nutriments": {"energy-kcal_100g": 477},
+    });
+    let us = json!({
+        "code": "4006381333931", "product_name_en": "Red pesto", "product_name": "Red pesto",
+        "brands": ["xx:favourites"], "countries": ["en:united-states"],
+        "nutriments": {"energy-kcal_100g": 320},
+    });
+    let body = json!({"hits": [us, eu, eu], "count": 3});
+    let (url, results) = a.online("search_online", json!({"query": "Barilla & Pesto"}), 200, &body.to_string());
+    assert!(url.starts_with("https://search.openfoodfacts.org/search?q=Barilla%20%26%20Pesto&langs=de,en"));
+    let items = results["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["draft"]["name"], "Pistazienpesto");
+    assert_eq!(items[0]["draft"]["brand"], "Barilla");
+    assert_eq!(items[0]["draft"]["carb_basis"], "eu");
+    assert_eq!(items[1]["draft"]["carb_basis"], "us");
+}
+
+#[test]
 fn upc_e_expands() {
     let full = Code::Product("00042100005264".into());
     assert_eq!(codes::read("04252614", Some("UPC_E")), full);

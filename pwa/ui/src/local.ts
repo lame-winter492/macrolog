@@ -355,7 +355,7 @@ const mobileCall: Transport = (req) => {
 /** Status 0 when there's no answer. */
 async function get(url: string) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000), credentials: 'omit', referrerPolicy: 'no-referrer' });
     const wait = Number.parseInt(res.headers.get('retry-after') ?? '', 10);
     return { status: res.status, body: await res.text(), retry_after_s: Number.isNaN(wait) ? null : wait };
   } catch {

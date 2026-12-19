@@ -17,7 +17,7 @@ import { nativeMobile } from '../native-mobile';
 import { navigate } from '../router';
 import { mealName, t } from '../strings';
 import { adding, draftOf, emptyDraft, foodForm, mealForm, printedCode, recipeForm, scanning } from '../ui';
-import { OnlineGroup } from './Online';
+import { CatalogGroup, OnlineGroup } from './Online';
 import { ScanFlow } from './Scan';
 
 type Tab = FoodFilter | 'meals';
@@ -153,6 +153,7 @@ function FoodSearch(props: { tab: FoodFilter; text: string; setText: (s: string)
           )}
         </section>
       )}
+      {query && tab === 'all' && <CatalogGroup query={query} onFood={openFood} />}
       {query && tab === 'all' && <TableGroup query={query} render={(h) => row(h.food, h.matched)} />}
       {none && !query && <Empty tab={tab} />}
       {query && own.data && tab === 'all' && (

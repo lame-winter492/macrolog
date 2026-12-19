@@ -577,6 +577,7 @@ const ops: Record<string, (a: any) => unknown> = {
     };
     return { kind: 'found', code: c, draft: d, check: check(d), cached: false };
   },
+  search_catalog: () => [],
   search_online: (a) => {
     if (settings.online_lookup !== true) return { kind: 'lookup_off', code: null };
     if (/xyz/.test(a.query)) return { kind: 'results', items: [] };

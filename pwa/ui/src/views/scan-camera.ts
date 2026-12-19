@@ -32,7 +32,7 @@ async function openCamera(deviceId: string, cancelled: () => boolean): Promise<M
 }
 
 /** Map the on-screen guide to the camera pixels, accounting for object-fit: cover. */
-function captureGuide(video: HTMLVideoElement, guide: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+function captureGuide(video: HTMLVideoElement, guide: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, margin: number) {
   const preview = video.getBoundingClientRect();
   const target = guide.getBoundingClientRect();
   if (!preview.width || !preview.height || !target.width || !target.height || !video.videoWidth || !video.videoHeight) return false;
@@ -40,10 +40,10 @@ function captureGuide(video: HTMLVideoElement, guide: HTMLElement, canvas: HTMLC
   const left = preview.left + (preview.width - video.videoWidth * scale) / 2;
   const top = preview.top + (preview.height - video.videoHeight * scale) / 2;
   // Include a little of the surrounding quiet zone of a barcode.
-  const x = Math.max(0, (target.left - target.width * .08 - left) / scale);
-  const y = Math.max(0, (target.top - target.height * .08 - top) / scale);
-  const right = Math.min(video.videoWidth, (target.right + target.width * .08 - left) / scale);
-  const bottom = Math.min(video.videoHeight, (target.bottom + target.height * .08 - top) / scale);
+  const x = Math.max(0, (target.left - target.width * margin - left) / scale);
+  const y = Math.max(0, (target.top - target.height * margin - top) / scale);
+  const right = Math.min(video.videoWidth, (target.right + target.width * margin - left) / scale);
+  const bottom = Math.min(video.videoHeight, (target.bottom + target.height * margin - top) / scale);
   const width = right - x;
   const height = bottom - y;
   if (width < 1 || height < 1) return false;
@@ -94,26 +94,29 @@ export function startCamera(
 
   void (async () => {
     try {
-      const capture = openCamera(deviceId, () => stopped).then((opened) => {
-        if (stopped) stopTracks(opened);
-        else stream = opened;
-        return opened;
+      const capture = openCamera(deviceId, () => stopped).then(async (opened) => {
+        if (stopped) {
+          stopTracks(opened);
+          return null;
+        }
+        stream = opened;
+        const track = opened.getVideoTracks()[0];
+        if (!track || track.readyState === 'ended') throw new DOMException('', 'NotReadableError');
+        track.addEventListener('ended', interrupted);
+        video.addEventListener('error', interrupted);
+        // Let camera startup and decoder loading run in parallel.
+        video.srcObject = opened;
+        startupTimer = window.setTimeout(interrupted, 8000);
+        await video.play();
+        return track;
       });
-      const [opened, z] = await Promise.all([capture, decoder()]);
-      if (stopped) return;
-      const track = opened.getVideoTracks()[0];
-      if (!track || track.readyState === 'ended') throw new DOMException('', 'NotReadableError');
-      track.addEventListener('ended', interrupted);
-      video.addEventListener('error', interrupted);
+      const [track, z] = await Promise.all([capture, decoder()]);
+      if (stopped || !track) return;
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) throw new Error('Canvas unavailable');
       const reader = new z.BrowserMultiFormatReader();
       const thorough = new z.BrowserMultiFormatReader(new Map([[z.DecodeHintType.TRY_HARDER, true]]));
-      video.srcObject = opened;
-      startupTimer = window.setTimeout(interrupted, 8000);
-      await video.play();
-      if (stopped) return;
 
       const current = track.getSettings?.().deviceId ?? '';
       void Promise.resolve().then(() => navigator.mediaDevices.enumerateDevices?.() ?? []).then((devices) => {
@@ -122,18 +125,23 @@ export function startCamera(
 
       let ready = false;
       let attempts = 0;
+      let lastTime = -1;
       const scan = () => {
         if (stopped) return;
         try {
-          if (video.readyState >= 2 && captureGuide(video, guide, canvas, ctx)) {
+          const wider = (attempts + 1) % 4 === 0;
+          if (video.readyState >= 2 && video.currentTime !== lastTime &&
+              captureGuide(video, guide, canvas, ctx, wider ? .24 : .08)) {
+            lastTime = video.currentTime;
             if (!ready) {
               ready = true;
               clearTimeout(startupTimer);
               events.ready();
             }
-            // Check more rows and rotated barcodes periodically without using
-            // the expensive reader on every frame of the live preview.
-            const result = (++attempts % 5 === 0 ? thorough : reader).decodeFromCanvas(canvas);
+            // Look beyond the guide and try rotated barcodes periodically; keep early
+            // scans on the lightweight crop so focus changes get another quick try.
+            attempts++;
+            const result = (wider ? thorough : reader).decodeFromCanvas(canvas);
             const code = result.getText().trim();
             if (code) {
               stop();
@@ -147,7 +155,7 @@ export function startCamera(
             return;
           }
         }
-        timer = window.setTimeout(scan, 140);
+        timer = window.setTimeout(scan, attempts < 8 ? 95 : 140);
       };
       scan();
     } catch (e) {

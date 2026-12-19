@@ -4,6 +4,7 @@
 //! hands the reply to `resume`.
 
 mod body;
+mod catalog;
 mod data;
 mod diary;
 mod foods;
@@ -88,6 +89,7 @@ pub const OPS: &[(&str, bool)] = &[
     ("save_meal_slots", true),
     ("search_foods", false),
     ("search_table", false),
+    ("search_catalog", false),
     ("data_sources", false),
     ("food", false),
     ("check_food", false),
@@ -299,6 +301,7 @@ impl<'a, S: Store> E<'a, S> {
             "save_meal_slots" => self.save_meal_slots(a)?,
             "search_foods" => self.search_foods(a)?,
             "search_table" => self.search_table(a)?,
+            "search_catalog" => self.search_catalog(a)?,
             "data_sources" => self.data_sources(),
             "food" => {
                 let f = self.food(args::<IdArg>(a)?.id)?;

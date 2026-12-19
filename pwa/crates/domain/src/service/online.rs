@@ -41,7 +41,11 @@ impl<S: Store> E<'_, S> {
         } else {
             (&mut calls.product, off::PRODUCT_LIMIT)
         };
-        let full = if list.len() >= limit { list[0] + 60 - now } else { 0 };
+        let full = if list.len() >= limit {
+            list[0] + 60 - now
+        } else {
+            0
+        };
         let wait = full.max(calls.blocked_until - now);
         if wait > 0 {
             return Ok(Some(wait));
@@ -52,7 +56,11 @@ impl<S: Store> E<'_, S> {
     }
 
     fn fetch(&self, url: String, op: &str, code: Option<&str>) -> Step {
-        let lang = if self.now.lang == Lang::De { "de" } else { "en" };
+        let lang = if self.now.lang == Lang::De {
+            "de"
+        } else {
+            "en"
+        };
         let min = self.now.local_min;
         let day = date::text(self.now.local_day);
         let local = format!("{day}T{:02}:{:02}", min / 60, min % 60);
@@ -80,6 +88,14 @@ impl<S: Store> E<'_, S> {
         if let Some(f) = self.food_by_code(&code)? {
             return self.own(&f, &code);
         }
+        if let Some(product) = super::catalog::by_code(&code) {
+            let draft = product.draft();
+            let check = self.check_draft(&draft.to_food(), None)?;
+            return Ok(Step::Done(json!({
+                "kind": "found", "code": code, "draft": draft, "check": check,
+                "cached": false, "catalog_source": product.source,
+            })));
+        }
         if self.set.online_lookup != Some(true) {
             return Ok(Step::Done(problem("lookup_off", Some(&code))));
         }
@@ -100,7 +116,31 @@ impl<S: Store> E<'_, S> {
     }
 
     fn own(&self, f: &Rec<Food>, code: &str) -> Result<Step> {
-        Ok(Step::Done(json!({ "kind": "own", "code": code, "food": self.food_out(f)? })))
+        Ok(Step::Done(
+            json!({ "kind": "own", "code": code, "food": self.food_out(f)? }),
+        ))
+    }
+
+    pub(super) fn search_catalog(&self, a: &Value) -> Result<Value> {
+        let query = args::<QueryArg>(a)?.query;
+        if query.chars().count() > MAX_TEXT {
+            return Err(Error::field("query", FieldCode::OutOfRange));
+        }
+        let mut items = Vec::new();
+        for product in super::catalog::search(&query) {
+            let draft = product.draft();
+            if self
+                .food_by_code(draft.code.as_deref().unwrap_or_default())?
+                .is_some()
+            {
+                continue;
+            }
+            let n = crate::energy::available(&draft.nutrients, draft.carb_basis);
+            items.push(json!({
+                "draft": draft, "share": EnergyShare::of(&n), "source": product.source,
+            }));
+        }
+        Ok(json!(items))
     }
 
     pub(super) fn search_online(&mut self, a: &Value) -> Result<Step> {
@@ -118,7 +158,7 @@ impl<S: Store> E<'_, S> {
         if let Some(wait) = self.take_call(true)? {
             return Ok(Step::Done(rate_limited(None, wait)));
         }
-        Ok(self.fetch(off::search_url(query), "search_online", None))
+        Ok(self.fetch(off::search_url(query, self.now.lang), "search_online", None))
     }
 
     fn cached(&self, code: &str) -> Result<Option<Rec<OffCache>>> {
@@ -144,7 +184,9 @@ impl<S: Store> E<'_, S> {
         // The site answers 404 with a normal body when it doesn't know a product. Anything
         // else, such as a login page of a hotel network, counts as no connection.
         let body: Option<Value> = match reply.status {
-            200 | 404 => serde_json::from_str(&reply.body).ok().filter(Value::is_object),
+            200 | 404 => serde_json::from_str(&reply.body)
+                .ok()
+                .filter(Value::is_object),
             _ => None,
         };
         match token["op"].as_str() {
@@ -160,7 +202,12 @@ impl<S: Store> E<'_, S> {
         }
     }
 
-    fn product_reply(&mut self, code: &str, body: Option<Value>, wait: Option<i64>) -> Result<Value> {
+    fn product_reply(
+        &mut self,
+        code: &str,
+        body: Option<Value>,
+        wait: Option<i64>,
+    ) -> Result<Value> {
         let cached = self.cached(code)?;
         let Some(body) = body else {
             return Ok(match (cached, wait) {
@@ -191,17 +238,32 @@ impl<S: Store> E<'_, S> {
     }
 
     fn search_reply(&self, body: Option<Value>) -> Result<Value> {
-        let Some(products) = body.as_ref().and_then(|b| b["products"].as_array()) else {
+        let Some(products) = body
+            .as_ref()
+            .and_then(|b| b["hits"].as_array().or_else(|| b["products"].as_array()))
+        else {
             return Ok(problem("offline", None));
         };
         let mut items = Vec::new();
+        let mut seen = std::collections::BTreeSet::new();
+        // Keep the provider ranking within each market; Germany first in German.
+        let mut products: Vec<_> = products.iter().collect();
+        if self.now.lang == Lang::De {
+            products.sort_by_key(|p| {
+                !p["countries"]
+                    .as_array()
+                    .or_else(|| p["countries_tags"].as_array())
+                    .is_some_and(|a| a.iter().any(|c| c.as_str() == Some("en:germany")))
+            });
+        }
         for p in products {
             let code = match codes::read(p["code"].as_str().unwrap_or_default(), None) {
                 Code::Product(c) => Some(c),
                 _ => None,
             };
             let draft = off::draft(p, code, self.now.lang);
-            if draft.name.is_empty() {
+            if draft.name.is_empty() || draft.code.as_ref().is_some_and(|c| !seen.insert(c.clone()))
+            {
                 continue;
             }
             let own = match &draft.code {

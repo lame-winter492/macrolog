@@ -20,7 +20,7 @@ import { inMobileUI } from '../pwa';
 import { useOverlay } from '../router';
 import { mealName, t } from '../strings';
 import { adding, emptyDraft, foodForm, recipeForm, viewedDay } from '../ui';
-import { OnlineGroup } from './Online';
+import { CatalogGroup, OnlineGroup } from './Online';
 import { AiRecipeAction } from './AiRecipe';
 import { ScanFlow } from './Scan';
 import { figureWords } from './Today';
@@ -266,6 +266,7 @@ function SearchStep(props: {
               )}
             </section>
           )}
+          <CatalogGroup query={query} onFood={onOpen} />
           <TableGroup query={query} render={(h) => render(h.food, h.matched)} />
         </>
       )}

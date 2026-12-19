@@ -230,7 +230,7 @@ export interface DataSource {
 /** What to do with a scanned or typed code. `code` is normalised where it is a product code. */
 export type CodeResult =
   | { kind: 'own'; code: string; food: Food }
-  | { kind: 'found'; code: string; draft: FoodDraft; check: FoodCheck; cached: boolean }
+  | { kind: 'found'; code: string; draft: FoodDraft; check: FoodCheck; cached: boolean; catalog_source?: string }
   | { kind: 'not_found'; code: string }
   /** 20–29 and other in-store numbers: never looked up. Offer search. */
   | { kind: 'restricted'; code: string }
@@ -246,6 +246,8 @@ export type OnlineProblem =
   | { kind: 'lookup_off'; code: string | null }
   | { kind: 'offline'; code: string | null }
   | { kind: 'rate_limited'; code: string | null; retry_after_s: number };
+
+export type CatalogProduct = { draft: FoodDraft; share: EnergyShare; source: string };
 
 export type OnlineSearch =
   | { kind: 'results'; items: { draft: FoodDraft; share: EnergyShare; own_food_id: number | null }[] }
@@ -977,6 +979,8 @@ export const api = {
   restoreFood: (id: number) => call<Food>('restore_food', { id }),
   /** `format` is the scanner's name for the code type, such as 'UPC_E'. null when typed. */
   lookupCode: (code: string, format: string | null = null) => call<CodeResult>('lookup_code', { code, format }),
+  /** Bundled package labels, available without internet or lookup consent. */
+  searchCatalog: (query: string) => call<CatalogProduct[]>('search_catalog', { query }),
   /** Open Food Facts by name. Only on an explicit action, never while typing. */
   searchOnline: (query: string) => call<OnlineSearch>('search_online', { query }),
 

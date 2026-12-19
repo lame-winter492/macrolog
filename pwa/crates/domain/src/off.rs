@@ -8,7 +8,7 @@ use crate::units;
 use serde_json::Value;
 
 const FIELDS: &str = "code,product_name,product_name_de,product_name_en,generic_name,brands,serving_size,serving_quantity,\
-serving_quantity_unit,product_quantity_unit,countries_tags,nutriments";
+serving_quantity_unit,product_quantity_unit,countries_tags,countries,nutriments";
 
 /// Our limits per minute; the site allows 15 and 10 per address.
 pub const PRODUCT_LIMIT: usize = 12;
@@ -21,7 +21,7 @@ pub fn product_url(code: &str) -> String {
     format!("https://world.openfoodfacts.org/api/v2/product/{code}.json?fields={FIELDS}")
 }
 
-pub fn search_url(query: &str) -> String {
+pub fn search_url(query: &str, lang: Lang) -> String {
     let mut q = String::new();
     for b in query.bytes() {
         if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
@@ -30,10 +30,8 @@ pub fn search_url(query: &str) -> String {
             q.push_str(&format!("%{b:02X}"));
         }
     }
-    format!(
-        "https://world.openfoodfacts.org/cgi/search.pl?search_terms={q}&search_simple=1\
-         &action=process&json=1&page_size=20&fields={FIELDS}"
-    )
+    let langs = if lang == Lang::De { "de,en" } else { "en,de" };
+    format!("https://search.openfoodfacts.org/search?q={q}&langs={langs}&boost_phrase=true&page_size=20&fields={FIELDS}")
 }
 
 fn num(v: &Value, key: &str) -> Option<f64> {
@@ -79,13 +77,35 @@ fn nutrients(n: &Value) -> Nutrients {
         out[key] = num(n, name).map(|g| g * factor);
     }
     out[N::Kj] = num(n, "energy-kj_100g").or_else(|| num(n, "energy_100g"));
-    out[N::Kcal] =
-        num(n, "energy-kcal_100g").or_else(|| out[N::Kj].map(units::kcal_from_kj));
+    out[N::Kcal] = num(n, "energy-kcal_100g").or_else(|| out[N::Kj].map(units::kcal_from_kj));
     if out[N::Sodium].is_none() {
         out[N::Sodium] = num(n, "salt_100g").map(units::sodium_mg_from_salt_g);
     }
     out.sync_salt();
     out
+}
+
+// Lookup gives a display string; the search index gives a list of taxonomy tags.
+fn brands(product: &Value) -> Option<String> {
+    if let Some(raw) = text(product, "brands") {
+        return raw
+            .split(',')
+            .map(str::trim)
+            .find(|s| !s.is_empty())
+            .map(str::to_string);
+    }
+    product["brands"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .find_map(|tag| {
+            let label = tag.split_once(':').map_or(tag, |(_, label)| label).trim();
+            if label.is_empty() {
+                return None;
+            }
+            let mut chars = label.chars();
+            Some(chars.next()?.to_uppercase().collect::<String>() + chars.as_str())
+        })
 }
 
 /// "45 g" says nothing a serving size doesn't.
@@ -104,11 +124,14 @@ pub fn draft(product: &Value, code: Option<String>, lang: Lang) -> FoodDraft {
     let is_ml = |k: &str| {
         text(product, k).is_some_and(|u| matches!(u.to_lowercase().as_str(), "ml" | "cl" | "l"))
     };
-    let only_north_america = product["countries_tags"].as_array().is_some_and(|a| {
-        !a.is_empty()
-            && a.iter()
-                .all(|c| matches!(c.as_str(), Some("en:united-states" | "en:canada")))
-    });
+    let only_north_america = product["countries_tags"]
+        .as_array()
+        .or_else(|| product["countries"].as_array())
+        .is_some_and(|a| {
+            !a.is_empty()
+                && a.iter()
+                    .all(|c| matches!(c.as_str(), Some("en:united-states" | "en:canada")))
+        });
     FoodDraft {
         id: None,
         name: [own_name, "product_name", "generic_name"]
@@ -116,9 +139,7 @@ pub fn draft(product: &Value, code: Option<String>, lang: Lang) -> FoodDraft {
             .find_map(|k| text(product, k))
             .map(|n| n.chars().take(200).collect())
             .unwrap_or_default(),
-        brand: text(product, "brands")
-            .and_then(|b| b.split(',').next().map(|s| s.trim().to_string()))
-            .filter(|b| !b.is_empty()),
+        brand: brands(product),
         code,
         source: FoodSource::OpenFoodFacts,
         verified: false,
@@ -133,7 +154,11 @@ pub fn draft(product: &Value, code: Option<String>, lang: Lang) -> FoodDraft {
         serving_label: text(product, "serving_size").filter(|s| !is_plain_amount(s)),
         density_g_per_ml: None,
         portions: vec![],
-        carb_basis: if only_north_america { CarbBasis::Us } else { CarbBasis::Eu },
+        carb_basis: if only_north_america {
+            CarbBasis::Us
+        } else {
+            CarbBasis::Eu
+        },
         nutrients: nutrients(&product["nutriments"]),
     }
 }

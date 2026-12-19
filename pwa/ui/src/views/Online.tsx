@@ -1,12 +1,12 @@
 // Open Food Facts: search by name, and what to say when a lookup can't run. Only ever on a press.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { fail } from '../actions';
 import { api, type Food, type OnlineProblem, type OnlineSearch } from '../api';
 import { Row } from '../components/FoodList';
 import { energyFig } from '../components/figures';
 import { Icon } from '../components/Icon';
-import { updateSettings } from '../data';
-import { t } from '../strings';
+import { updateSettings, useQuery } from '../data';
+import { t, useLanguage } from '../strings';
 import { foodForm } from '../ui';
 
 /** Consent, no connection, or a pause, with the one thing to do about it. */
@@ -54,21 +54,48 @@ export function Problem(props: { problem: OnlineProblem; what: 'code' | 'search'
   );
 }
 
+/** Local brand search alongside the basic food table; never sends keystrokes to a provider. */
+export function CatalogGroup(props: { query: string; onFood: (f: Food) => void }) {
+  const lang = useLanguage();
+  const query = props.query.trim();
+  const hits = useQuery(query.length >= 2 ? `catalog:${lang}:${query}` : null, () => api.searchCatalog(query)).data;
+  if (!hits?.length) return null;
+  return (
+    <section class="group">
+      <h3 class="group-head">{t.add.catalog}</h3>
+      <ul class="food-list">
+        {hits.map(({ draft, share, source }) => (
+          <Row key={draft.code} share={share} kcal={draft.nutrients.kcal ?? 0}
+            name={draft.name} aside={draft.brand}
+            second={t.add.tableLine(null, '100 g', energyFig(draft.nutrients.kcal ?? null))}
+            onOpen={() => foodForm.set({ draft, note: t.add.catalogCheck, labelSource: source, onSaved: props.onFood })}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** A button that becomes a group of results. */
 export function OnlineGroup(props: { query: string; onFood: (f: Food) => void }) {
   const query = props.query.trim();
   const [asked, setAsked] = useState<string | null>(null);
   const [answer, setAnswer] = useState<OnlineSearch | null>(null);
+  const revision = useRef(0);
   useEffect(() => {
     setAsked(null);
     setAnswer(null);
+    return () => { revision.current++; };
   }, [query]);
   const run = async () => {
+    const current = ++revision.current;
     setAsked(query);
     setAnswer(null);
     try {
-      setAnswer(await api.searchOnline(query));
+      const result = await api.searchOnline(query);
+      if (current === revision.current) setAnswer(result);
     } catch (e) {
+      if (current !== revision.current) return;
       fail(e);
       setAsked(null);
     }
@@ -83,7 +110,7 @@ export function OnlineGroup(props: { query: string; onFood: (f: Food) => void })
     } else foodForm.set({ draft: item.draft, note: t.scan.result.found, onSaved: props.onFood });
   };
   if (!query) return null;
-  if (asked === null)
+  if (asked !== query)
     return (
       <li>
         <button type="button" class="action-row" onClick={() => void run()}>
