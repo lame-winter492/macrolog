@@ -235,7 +235,7 @@ function SearchStep(props: {
           </button>
         }
       />
-      {aiEnabled && <ul class="action-list ai-entry"><AiRecipeAction text={text} onSaved={onOpen} /></ul>}
+      {aiEnabled && <ul class="action-list ai-entry"><AiRecipeAction text={text} onSaved={onOpen} onLog={onAdd} /></ul>}
       {!query ? (
         currentSuggestions ? <Suggested {...props} suggestions={currentSuggestions} render={render} />
           : waitingSuggestions ? <div class="food-suggestions-pending"><Loading slow={suggestions.slow} /></div> : null

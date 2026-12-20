@@ -19,7 +19,7 @@ type SpeechWindow = Window & {
 };
 
 /** Native mobile can use the keyboard's dictation; browsers may also offer Web Speech. */
-export function useDictation(append: (text: string) => void) {
+export function useDictation(transcript: (text: string) => void) {
   const w = window as SpeechWindow;
   const Constructor = nativeMobile ? undefined : w.SpeechRecognition ?? w.webkitSpeechRecognition;
   const recognition = useRef<Recognition | null>(null);
@@ -40,14 +40,12 @@ export function useDictation(append: (text: string) => void) {
       const r = new Constructor();
       recognition.current = r;
       r.lang = document.documentElement.lang === 'de' ? 'de-DE' : 'en-US';
-      r.interimResults = false;
+      r.interimResults = true;
       r.continuous = true;
       r.onresult = (event) => {
         const parts = [];
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) parts.push(event.results[i][0].transcript.trim());
-        }
-        if (parts.length) append(parts.join(' '));
+        for (let i = 0; i < event.results.length; i++) parts.push(event.results[i][0].transcript.trim());
+        transcript(parts.join(' '));
       };
       r.onerror = () => setFailed(true);
       r.onend = () => {

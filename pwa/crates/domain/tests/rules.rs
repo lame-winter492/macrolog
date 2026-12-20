@@ -691,6 +691,13 @@ fn packaged_barilla_catalog_search_and_scan_are_offline() {
     assert_eq!(search(&mut a, "Barilla Pesto Rosso").as_array().unwrap().len(), 1);
     assert_eq!(search(&mut a, "Barilla Pesto Pistazie").as_array().unwrap().len(), 1);
     assert!(search(&mut a, "oats").as_array().unwrap().is_empty());
+    let guanciale = search(&mut a, "Guanciale");
+    assert_eq!(guanciale.as_array().unwrap().len(), 1);
+    same(&guanciale[0]["draft"]["nutrients"]["kcal"], 559.0);
+    assert_eq!(guanciale[0]["draft"]["brand"], "EDEKA Herzstücke");
+    assert!(guanciale[0]["draft"]["nutrients"]["fibre_g"].is_null());
+    let scanned = a.call("lookup_code", json!({ "code": "4311501127902", "format": "EAN_13" }));
+    assert_eq!(scanned["draft"], guanciale[0]["draft"]);
 }
 
 #[test]

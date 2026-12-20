@@ -32,3 +32,8 @@
 .ai-privacy { color: var(--ink-2); font-size: .875rem; padding: 10px 0; }
 .ai-privacy summary { cursor: pointer; }
 .ai-privacy p { margin-top: 8px; }
+.ai-recipe-total { padding: 14px; border: 1px solid var(--rule-field); border-radius: 14px; background: var(--surface); }
+.ai-stat-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ai-stat-pair > div { display: grid; gap: 6px; min-width: 0; }
+.ai-stat-pair strong { font-size: clamp(1.05rem, 5vw, 1.45rem); white-space: nowrap; }
+.ai-workflow-foot .btn.quiet { flex: 0 0 100%; }

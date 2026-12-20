@@ -1,5 +1,5 @@
 // What floats above the page, openable from anywhere.
-import type { DiaryDate, Food, FoodDraft } from './api';
+import type { DiaryDate, Food, FoodDraft, LogItem } from './api';
 import { store } from './store';
 
 /** The day on screen, so "Add food" adds to it. null outside Today: then it is today. */
@@ -28,6 +28,7 @@ export interface RecipeRequest {
   name?: string;
   /** Opens the optional AI ingredient review with this text, without sending it. */
   aiText?: string;
+  onLog?: (items: LogItem[]) => Promise<boolean>;
   onSaved?: (f: Food) => void;
 }
 export const recipeForm = store<RecipeRequest | null>(null);

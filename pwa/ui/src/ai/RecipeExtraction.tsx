@@ -1,18 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import type { LogItem } from '../api';
 import type { Item } from '../components/Items';
 import { t } from '../strings';
 import { KeySetting } from './AiSettings';
 import { AiError, extractIngredients, MAX_INPUT, type ExtractedIngredient, type ExtractionError } from './extract';
-import { IngredientReview } from './IngredientReview';
+import { IngredientReview, type RecipeSelection } from './IngredientReview';
 import { preparePhoto } from './photo';
 import { aiPreferences, providers } from './preferences';
 import { useDictation } from './speech';
 import { aiWords } from './strings';
 import '../css/ai.css';
 
-export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
+export function RecipeExtraction({ initialText, onApply, onLog, onBack, onDirty, saveDirect }: {
   initialText: string;
-  onApply: (items: Item[]) => void;
+  onApply: (items: Item[], selection: RecipeSelection) => void | Promise<void>;
+  saveDirect?: boolean;
+  onLog?: (items: LogItem[]) => Promise<boolean>;
   onBack: () => void;
   onDirty: () => void;
 }) {
@@ -34,8 +37,10 @@ export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
     onDirty();
     setError(null);
   };
+  const speechBase = useRef('');
+  const autoExtract = useRef(false);
   const speech = useDictation((value) => {
-    setText((before) => `${before.trimEnd()}${before.trim() ? '\n' : ''}${value}`.slice(0, MAX_INPUT));
+    setText(`${speechBase.current.trimEnd()}${speechBase.current.trim() ? '\n' : ''}${value}`.slice(0, MAX_INPUT));
     onDirty();
     setError(null);
   });
@@ -63,7 +68,10 @@ export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
     try {
       const result = await extractIngredients(text, request.signal, photo);
       if (request.signal.aborted) return;
-      if (result.length) setIngredients(result);
+      if (result.length) {
+        setIngredients(result);
+        setText(result.map(i => [i.amount, i.unit && !['piece', 'pieces', 'egg', 'eggs', 'ei', 'eier', 'eigelb'].includes(i.unit.toLowerCase()) ? i.unit : null, i.name].filter(v => v !== null && v !== undefined).join(' ')).join('\n'));
+      }
       else setError('noIngredients');
     } catch (e) {
       if (!request.signal.aborted) setError(e instanceof AiError ? e.code : 'otherError');
@@ -74,13 +82,19 @@ export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
       }
     }
   };
+  useEffect(() => {
+    if (!speech.listening && autoExtract.current) {
+      autoExtract.current = false;
+      if (text.trim() && prefs.token && !speech.failed) void extract();
+    }
+  }, [speech.listening]);
   const cancel = () => {
     pending.current?.abort();
     pending.current = null;
     setBusy(false);
   };
 
-  if (ingredients && prefs.enabled) return <IngredientReview ingredients={ingredients} onApply={onApply} onBack={() => setIngredients(null)} />;
+  if (ingredients && prefs.enabled) return <IngredientReview ingredients={ingredients} onApply={onApply} onLog={onLog} saveDirect={saveDirect} onBack={() => setIngredients(null)} />;
   return (
     <>
       <div class="sheet-body ai-workflow stack">
@@ -89,14 +103,14 @@ export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
           <label class="label" for={id}>{x.input}</label>
           <div class="box ai-text-box">
             <textarea id={id} rows={5} maxLength={MAX_INPUT} value={text} placeholder={x.placeholder}
-              disabled={busy || !prefs.enabled} onInput={(e) => change(e.currentTarget.value)} />
+              disabled={busy || !prefs.enabled} readOnly={speech.listening} onInput={(e) => change(e.currentTarget.value)} />
           </div>
         </div>
         {prefs.enabled && (
           <>
             <div class="stack-s">
               <span class="sr" id={`${id}-speech`}>{x.speechHint}</span>
-              {speech.available && <button type="button" class="btn" aria-describedby={`${id}-speech`} disabled={busy} onClick={speech.listening ? speech.stop : speech.start}>{speech.listening ? x.speechStop : x.speech}</button>}
+              {speech.available && <button type="button" class="btn" aria-describedby={`${id}-speech`} disabled={busy} onClick={speech.listening ? () => { autoExtract.current = true; speech.stop(); } : () => { speechBase.current = text; speech.start(); }}>{speech.listening ? x.speechStop : x.speech}</button>}
               {speech.failed && <p class="ai-error" role="alert">{x.speechFailed}</p>}
             </div>
             <div class="ai-photo stack-s">

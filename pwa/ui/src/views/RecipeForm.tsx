@@ -105,10 +105,27 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
   if (extracting) return (
     <>
       <SheetHead title={aiWords().title} onClose={props.onClose} />
-      <RecipeExtraction initialText={extractionText} onDirty={props.onDirty}
+      <RecipeExtraction initialText={extractionText} onDirty={props.onDirty} saveDirect={request.aiText !== undefined && request.food_id === null && items.length === 0}
         onBack={() => { setExtracting(false); setExtractionText(''); }}
-        onApply={(confirmed) => {
+        onLog={request.onLog ? async (items) => {
+          const ok = await request.onLog!(items);
+          if (ok) props.onDone();
+          return ok;
+        } : undefined}
+        onApply={async (confirmed, selection) => {
+          if (request.aiText !== undefined && request.food_id === null && !items.length && selection.name) {
+            const saved = await api.saveRecipe({ food_id: null, name: selection.name, ingredients: itemAmounts(confirmed),
+              cooked_weight_g: selection.weight, servings: 1 });
+            changed();
+            toast(t.foodForm.saved(saved.food.name));
+            props.onDone();
+            request.onSaved?.(saved.food);
+            return;
+          }
           edit(setItems)([...items, ...confirmed]);
+          if (selection.name) setName(selection.name);
+          if (selection.weight && !items.length) setCooked(selection.weight);
+          if (!items.length) setServings(1);
           setExtracting(false);
           setExtractionText('');
         }} />
