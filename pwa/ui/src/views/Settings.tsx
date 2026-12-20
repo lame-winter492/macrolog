@@ -39,7 +39,11 @@ export function Settings() {
   };
   useEffect(() => {
     const id = route.split('/')[2];
-    if (id) document.getElementById(`set-${id}`)?.scrollIntoView();
+    if (id) {
+      const section = document.getElementById(`set-${id}`);
+      if (section instanceof HTMLDetailsElement) section.open = true;
+      section?.scrollIntoView();
+    }
   }, [route]);
 
   return (
@@ -53,6 +57,8 @@ export function Settings() {
           <LanguageSelect quiet />
         </Row>
       </Block>
+
+      <AiSettings />
 
       <Block title={x.sections.display}>
         <Pick label={x.theme} value={themePref()} options={options(x.themes, ['system', 'light', 'dark'])} onChange={(v: ThemePref) => local(() => applyTheme(v))} />
@@ -115,8 +121,6 @@ export function Settings() {
         <Toggle label={x.lookup} hint={x.lookupHint} on={s.online_lookup === true} set={(online_lookup) => put({ online_lookup })} />
       </Block>
 
-      <AiSettings />
-
       <YourData s={s} />
 
       <Block title={x.sections.support} id="support">
@@ -134,11 +138,12 @@ export function Settings() {
 // ---- rows ----
 
 function Block(props: { title?: string; id?: string; children: ComponentChildren }) {
+  if (!props.title) return <section class="set-block">{props.children}</section>;
   return (
-    <section class="set-block" id={props.id && `set-${props.id}`}>
-      {props.title && <h2 class="t-head">{props.title}</h2>}
-      {props.children}
-    </section>
+    <details class="set-block settings-group" id={props.id && `set-${props.id}`}>
+      <summary><span class="t-head">{props.title}</span><Icon name="chevron.down" size={18} /></summary>
+      <div class="settings-group-body">{props.children}</div>
+    </details>
   );
 }
 /** The control carries its own hidden label; the text beside it is for the eye. */

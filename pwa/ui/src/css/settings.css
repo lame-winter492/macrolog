@@ -39,3 +39,11 @@
   .meal-slots li { grid-template-columns: minmax(0, 1fr) auto; }
   .meal-slots .times { grid-column: 1 / -1; grid-row: 2; }
 }
+/* A compact directory of settings, with each section available on demand. */
+.settings .set-block.settings-group { margin-top: 10px; padding: 0 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; }
+.settings-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; cursor: pointer; list-style: none; }
+.settings-group > summary::-webkit-details-marker { display: none; }
+.settings-group > summary .icon { color: var(--ink-3); transition: transform var(--fast) var(--ease); }
+.settings-group[open] > summary .icon { transform: rotate(180deg); }
+.settings-group-body { border-top: 1px solid var(--rule); padding-bottom: 4px; }
+.settings-group-body > :last-child { border-bottom: 0; }

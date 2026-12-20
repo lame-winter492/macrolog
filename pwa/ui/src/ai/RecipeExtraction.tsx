@@ -80,28 +80,28 @@ export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
     setBusy(false);
   };
 
-  if (ingredients && prefs.enabled) return <IngredientReview ingredients={ingredients} onApply={onApply} onBack={onBack} />;
+  if (ingredients && prefs.enabled) return <IngredientReview ingredients={ingredients} onApply={onApply} onBack={() => setIngredients(null)} />;
   return (
     <>
       <div class="sheet-body ai-workflow stack">
-        <p>{x.inputHint}</p>
+        <p class="hint">{x.inputHint}</p>
         <div class="field">
           <label class="label" for={id}>{x.input}</label>
           <div class="box ai-text-box">
-            <textarea id={id} rows={7} maxLength={MAX_INPUT} value={text} placeholder={x.placeholder}
+            <textarea id={id} rows={5} maxLength={MAX_INPUT} value={text} placeholder={x.placeholder}
               disabled={busy || !prefs.enabled} onInput={(e) => change(e.currentTarget.value)} />
           </div>
         </div>
         {prefs.enabled && (
           <>
             <div class="stack-s">
-              <p class="hint" id={`${id}-speech`}>{x.speechHint}</p>
+              <span class="sr" id={`${id}-speech`}>{x.speechHint}</span>
               {speech.available && <button type="button" class="btn" aria-describedby={`${id}-speech`} disabled={busy} onClick={speech.listening ? speech.stop : speech.start}>{speech.listening ? x.speechStop : x.speech}</button>}
               {speech.failed && <p class="ai-error" role="alert">{x.speechFailed}</p>}
             </div>
             <div class="ai-photo stack-s">
               <label for={`${id}-photo`}>{x.photo}</label>
-              <p class="hint" id={`${id}-photo-hint`}>{x.photoHint}</p>
+              <span class="sr" id={`${id}-photo-hint`}>{x.photoHint}</span>
               <input type="file" id={`${id}-photo`} accept="image/*" aria-describedby={`${id}-photo-hint`}
                 disabled={busy || photoBusy} onChange={(e) => {
                   const file = e.currentTarget.files?.[0];
@@ -124,7 +124,7 @@ export function RecipeExtraction({ initialText, onApply, onBack, onDirty }: {
                 <p class="hint">{prefs.remember ? x.rememberHint : x.storage}</p>
               </div>
             )}
-            <p class="hint">{x.privacy}</p>
+            <details class="ai-privacy"><summary>{x.privacyTitle}</summary><p class="hint">{x.privacy}</p><p class="hint">{x.speechHint}</p></details>
           </>
         )}
         {!prefs.enabled && <p role="status">{x.unavailable}</p>}

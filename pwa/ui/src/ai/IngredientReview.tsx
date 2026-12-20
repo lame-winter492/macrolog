@@ -1,21 +1,22 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api, type Food } from '../api';
 import { AmountFields, asAmount, unitOptions } from '../components/AmountEditor';
 import { FoodRow, TableGroup, arrowThrough, asideOf } from '../components/FoodList';
 import { TextField } from '../components/Fields';
-import { itemOf, type Item } from '../components/Items';
+import { itemOf, itemAmounts, type Item } from '../components/Items';
 import { useDebounced, useQuery } from '../data';
-import { amountText, num } from '../format';
+import { amountText } from '../format';
 import { t } from '../strings';
 import { OnlineGroup } from '../views/Online';
 import type { ExtractedIngredient } from './extract';
-import { ingredientAmount } from './matches';
+import { Kcal, useHidden } from '../components/figures';
+import { ingredientAmount, suggestIngredient } from './matches';
 import { aiWords } from './strings';
 
 interface ReviewRow {
   ingredient: ExtractedIngredient;
   item: Item | null;
-  status: 'pending' | 'confirmed' | 'skipped';
+  status: 'pending' | 'skipped';
 }
 function confirmedAmount(item: Item) {
   const amount = asAmount(item.draft);
@@ -33,44 +34,70 @@ export function IngredientReview({ ingredients, onApply, onBack }: {
 }) {
   const x = aiWords();
   const [rows, setRows] = useState<ReviewRow[]>(() => ingredients.map((ingredient) => ({ ingredient, item: null, status: 'pending' })));
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1);
+  const [loading, setLoading] = useState(true);
+  const hidden = useHidden();
   const update = (index: number, patch: Partial<ReviewRow>) => setRows((before) => before.map((r, i) => i === index ? { ...r, ...patch } : r));
-  const resolve = (index: number, status: 'confirmed' | 'skipped') => {
-    update(index, { status });
-    const next = rows.findIndex((r, i) => i > index && r.status === 'pending');
-    setActive(next >= 0 ? next : rows.findIndex((r, i) => i !== index && r.status === 'pending'));
-  };
-  const confirmed = rows.flatMap((r) => r.status === 'confirmed' && r.item ? [r.item] : []);
-  const remaining = rows.some((r) => r.status === 'pending');
+  useEffect(() => {
+    let live = true;
+    void Promise.all(ingredients.map(suggestIngredient)).then((items) => {
+      if (!live) return;
+      setRows((before) => before.map((row, i) => ({ ...row, item: items[i] })));
+      setLoading(false);
+    });
+    return () => { live = false; };
+  }, [ingredients]);
+
+  const valid = rows.flatMap((row, index) => {
+    const item = row.item;
+    const amount = item && asAmount(item.draft);
+    return row.status !== 'skipped' && item && amount && amount.quantity <= 100_000 &&
+      unitOptions(item.food).some((o) => o.unit === amount.unit && o.portion_id === amount.portion_id)
+      ? [{ index, item }] : [];
+  });
+  const draft = { food_id: null, name: '', ingredients: itemAmounts(valid.map(({ item }) => item)), cooked_weight_g: null, servings: 1 };
+  const key = draft.ingredients.length ? 'ai-preview:' + JSON.stringify(draft) : null;
+  const preview = useQuery(key, () => api.previewRecipe(draft));
+  const result = preview.key === key ? preview.data : undefined;
+  const ready = !loading && !!result && valid.length > 0 && rows.every((row, index) =>
+    row.status === 'skipped' || valid.some((entry) => entry.index === index));
   return (
     <>
       <div class="sheet-body ai-workflow stack">
-        <h3 class="t-head">{x.review}</h3>
-        <p class="hint">{x.reviewHint} {x.nutrition}</p>
-        <ol class="ai-review-list">
-          {rows.map((row, i) => (
-            <li class="ai-review-row" key={i}>
-              <div class="ai-review-summary">
-                <div>
-                  <strong>{row.ingredient.name}</strong>
-                  <p class="hint">{x.original} · {row.ingredient.amount === null ? x.unknown : num(row.ingredient.amount, 3)} {row.ingredient.unit ?? x.noUnit}</p>
-                  {row.status === 'confirmed' && row.item && <p class="hint">{x.confirmed} · {row.item.food.name} · {confirmedAmount(row.item)}</p>}
-                  {row.status === 'skipped' && <p class="hint">{x.skipped}</p>}
-                </div>
-                {row.status !== 'pending'
-                  ? <button type="button" class="btn quiet" onClick={() => { update(i, { status: 'pending' }); setActive(i); }}>{x.undo}</button>
-                  : active !== i && <button type="button" class="btn" onClick={() => setActive(i)}>{x.review}</button>}
-              </div>
-              {row.status === 'pending' && active === i && (
-                <Match key={i} row={row} onItem={(item) => update(i, { item })} onConfirm={() => resolve(i, 'confirmed')} onSkip={() => resolve(i, 'skipped')} />
-              )}
-            </li>
-          ))}
+        <div class="ai-total">
+          <h3 class="t-head">{x.review}</h3>
+          {!hidden.calories && <strong class="t-large"><Kcal v={result?.total.kcal ?? null} unit /> {result && valid.length < rows.filter((row) => row.status !== 'skipped').length && <small class="hint">{x.partial}</small>}</strong>}
+          <span class="hint">{loading ? x.matching : x.reviewHint}</span>
+        </div>
+        {preview.error && <p class="ai-error" role="alert">{t.error.code[preview.error.code]} <button class="text-btn" type="button" onClick={preview.retry}>{t.common.tryAgain}</button></p>}
+        <ol class="ai-review-list" aria-busy={loading}>
+          {rows.map((row, i) => {
+            const position = valid.findIndex((entry) => entry.index === i);
+            const kcal = position >= 0 ? result?.ingredients[position]?.nutrients.kcal : undefined;
+            const selected = row.item;
+            return (
+              <li class="ai-review-row" key={i}>
+                <button type="button" class="ai-ingredient-trigger" aria-expanded={active === i} disabled={loading}
+                  onClick={() => { if (row.status === 'skipped') update(i, { status: 'pending' }); setActive(active === i ? -1 : i); }}>
+                  <span class="ai-ingredient-label">
+                    <strong>{row.ingredient.name}</strong>
+                    <span class="hint">{row.status === 'skipped' ? x.skipped : selected ? selected.food.name + ' · ' + (confirmedAmount(selected) || x.unknown) : loading ? x.matching : x.needsReview}</span>
+                  </span>
+                  {!hidden.calories && <span class="ai-ingredient-energy"><Kcal v={kcal ?? null} unit /></span>}
+                  <span class="ai-ingredient-edit">{row.status === 'skipped' ? x.undo : t.common.edit}</span>
+                </button>
+                {row.status !== 'skipped' && active === i && (
+                  <Match key={i} row={row} onItem={(item) => update(i, { item })} onConfirm={() => setActive(-1)}
+                    onSkip={() => { update(i, { status: 'skipped' }); setActive(-1); }} />
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
       <footer class="sheet-foot ai-workflow-foot">
-        <button type="button" class="btn" onClick={onBack}>{x.back}</button>
-        <button type="button" class="btn primary" disabled={remaining || !confirmed.length} onClick={() => onApply(confirmed)}>{x.add}</button>
+        <button type="button" class="btn" onClick={onBack}>{t.common.back}</button>
+        <button type="button" class="btn primary" disabled={!ready} onClick={() => onApply(valid.map(({ item }) => item))}>{x.add}</button>
       </footer>
     </>
   );

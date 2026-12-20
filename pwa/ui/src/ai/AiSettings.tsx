@@ -1,4 +1,5 @@
 import { useId, useState } from 'preact/hooks';
+import { Icon } from '../components/Icon';
 import { Select, TextField } from '../components/Fields';
 import { t } from '../strings';
 import { aiPreferences, canRemember, providers, setAiPreferences, validModel, type AiPreferences, type Provider } from './preferences';
@@ -20,18 +21,16 @@ export function AiSettings() {
     }
   };
   return (
-    <section class="set-block ai-settings" id="set-ai">
-      <h2 class="t-head">{x.title}</h2>
+    <details class="set-block settings-group ai-settings" id="set-ai">
+      <summary><span class="t-head">{x.title}</span><Icon name="chevron.down" size={18} /></summary>
+      <div class="settings-group-body">
       <label class="set-row check">
         <span class="what"><span>{x.enabled}</span><span class="hint">{x.enabledHint}</span></span>
         <input type="checkbox" checked={prefs.enabled} onChange={(e) => save({ enabled: e.currentTarget.checked })} />
       </label>
       {prefs.enabled && (
         <>
-          <div class="set-text">
-            <p>{x.privacy}</p>
-            <p class="hint">{x.storage}</p>
-          </div>
+
           <div class="set-row">
             <span class="what">{x.provider}</span>
             <Select label={x.provider} quietLabel value={prefs.provider} options={(Object.keys(providers) as Provider[]).map((value) => ({ value, label: providers[value].name }))}
@@ -41,6 +40,7 @@ export function AiSettings() {
           <div class="set-row wide">
             <KeySetting key={prefs.provider} />
           </div>
+          <details class="ai-privacy"><summary>{x.privacyTitle}</summary><p class="hint">{x.privacy}</p><p class="hint">{x.storage}</p></details>
           {canRemember && (
             <label class="set-row check">
               <span class="what"><span>{x.remember}</span><span class="hint">{x.rememberHint}</span></span>
@@ -50,7 +50,8 @@ export function AiSettings() {
         </>
       )}
       {failed && <p class="ai-error" role="alert">{x.storageFailed}</p>}
-    </section>
+      </div>
+    </details>
   );
 }
 

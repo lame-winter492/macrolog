@@ -20,3 +20,15 @@
   .ai-review-row { padding: 10px; }
   .ai-workflow-foot .btn { min-width: 0; }
 }
+.ai-workflow .ai-total { display: grid; gap: 6px; padding: 8px 0; }
+.ai-total .t-large { font-size: 2rem; }
+.ai-review-list { gap: 0; border-top: 1px solid var(--rule); }
+.ai-review-row { padding: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; }
+.ai-ingredient-trigger { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; width: 100%; padding: 15px 0; text-align: left; }
+.ai-ingredient-label { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.ai-ingredient-energy { font-weight: 600; white-space: nowrap; }
+.ai-ingredient-edit { font-size: .75rem; color: var(--focus); grid-column: 2; justify-self: end; }
+.ai-match { margin: 0 0 12px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; }
+.ai-privacy { color: var(--ink-2); font-size: .875rem; padding: 10px 0; }
+.ai-privacy summary { cursor: pointer; }
+.ai-privacy p { margin-top: 8px; }
