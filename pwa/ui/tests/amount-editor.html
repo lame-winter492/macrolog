@@ -6,15 +6,23 @@
 import { h, render } from 'preact';
 import { useState } from 'preact/hooks';
 import { applyLanguage } from '../src/strings/index';
-import { AmountFields } from '../src/components/AmountEditor';
+import { api } from '../src/api';
+import { AmountFields, usePreview } from '../src/components/AmountEditor';
 const root = document.querySelector('#test'), result = document.querySelector('#result');
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 const initial = { quantity: 1, unit: 'serving', portion_id: null };
 const food = { units: ['serving', 'ml', 'l'], serving_size: 500, serving_label: 'Bottle', measure: 'ml', portions: [] };
+// Delay the reply to make the stale-result race deterministic without touching storage.
+api.previewEntry = async ({ amount }) => {
+  await new Promise(resolve => setTimeout(resolve, 20));
+  return { nutrients: { kcal: amount.unit === 'serving' ? amount.quantity * 215 : amount.quantity * 0.43 } };
+};
 let outgoing;
 function App() {
   const [value, set] = useState(initial);
-  return h(AmountFields, { food, value, onChange: next => { outgoing = next; set(next); } });
+  const preview = usePreview({ food_id: 1 }, value.quantity > 0 ? value : null);
+  return h('div', null, h(AmountFields, { food, value, onChange: next => { outgoing = next; set(next); } }),
+    h('span', { id: 'preview' }, preview.data?.nutrients.kcal ?? 'pending'));
 }
 async function mount() {
   render(null, root); render(h(App), root); await tick();
@@ -31,7 +39,10 @@ function check(expected, unit) {
 }
 try {
   await applyLanguage('en'); await mount();
+  for (let i=0; i<100 && root.querySelector('#preview').textContent !== '215'; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  if (root.querySelector('#preview').textContent !== '215') throw Error('Initial preview missing');
   fire('input', '500', 'input'); await tick();
+  if (root.querySelector('#preview').textContent !== 'pending') throw Error('Stale calories for old amount');
   fire('select', 'ml', 'change'); await tick(); check(500, 'ml');
   await mount();
   fire('select', 'ml', 'change'); await tick(); check(null, 'ml');

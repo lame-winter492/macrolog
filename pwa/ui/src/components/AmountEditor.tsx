@@ -115,14 +115,16 @@ export function AmountChips(props: { food: Food; value: AmountDraft; onPick: (d:
   );
 }
 
-/** What an amount comes to. Keeps showing the last answer while the next one is on its way. */
+/** Only show nutrition for the quantity and unit that are currently visible. */
 export function usePreview(of: { food_id: number } | { entry_id: number; use_current_values?: boolean } | null, amount: Amount | null) {
   const key = of && amount ? JSON.stringify([of, amount.quantity, amount.unit, amount.portion_id]) : null;
   const settled = useDebounced(key, 80);
-  return useQuery(settled && `preview:${settled}`, () => {
+  const query = useQuery(settled && `preview:${settled}`, () => {
     const [o, quantity, unit, portion_id] = JSON.parse(settled!);
     return api.previewEntry({ ...o, amount: { quantity, unit, portion_id } });
   });
+  const current = key !== null && query.key === `preview:${key}`;
+  return current ? query : { ...query, data: undefined, error: null };
 }
 
 /** Nutrition for the selected amount. */
