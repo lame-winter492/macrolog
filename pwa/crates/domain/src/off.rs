@@ -8,7 +8,7 @@ use crate::units;
 use serde_json::Value;
 
 const FIELDS: &str = "code,product_name,product_name_de,product_name_en,generic_name,brands,serving_size,serving_quantity,\
-serving_quantity_unit,product_quantity_unit,countries_tags,countries,nutriments";
+serving_quantity_unit,quantity,product_quantity_unit,countries_tags,countries,nutriments";
 
 /// Our limits per minute; the site allows 15 and 10 per address.
 pub const PRODUCT_LIMIT: usize = 12;
@@ -108,6 +108,24 @@ fn brands(product: &Value) -> Option<String> {
         })
 }
 
+/// Only accept an unambiguous single label size (not e.g. "6 x 250 ml" or a range).
+/// OFF's numeric serving_quantity is already normalized to g or ml when present.
+fn label_size(value: &str) -> Option<(f64, Measure)> {
+    let v = value.trim();
+    let split = v.find(|c: char| !c.is_ascii_digit() && c != '.' && c != ',')?;
+    let amount: f64 = v[..split].replace(',', ".").parse().ok()?;
+    let (unit, multiplier) = match v[split..].trim().to_ascii_lowercase().as_str() {
+        "g" => (Measure::G, 1.0),
+        "kg" => (Measure::G, 1000.0),
+        "ml" => (Measure::Ml, 1.0),
+        "cl" => (Measure::Ml, 10.0),
+        "dl" => (Measure::Ml, 100.0),
+        "l" => (Measure::Ml, 1000.0),
+        _ => return None,
+    };
+    (amount > 0.0 && (amount * multiplier).is_finite()).then_some((amount * multiplier, unit))
+}
+
 /// "45 g" says nothing a serving size doesn't.
 fn is_plain_amount(s: &str) -> bool {
     s.chars()
@@ -121,9 +139,21 @@ pub fn draft(product: &Value, code: Option<String>, lang: Lang) -> FoodDraft {
         Lang::De => "product_name_de",
         Lang::En => "product_name_en",
     };
-    let is_ml = |k: &str| {
-        text(product, k).is_some_and(|u| matches!(u.to_lowercase().as_str(), "ml" | "cl" | "l"))
+    let explicit_unit = |key| {
+        text(product, key)
+            .and_then(|u| label_size(&format!("1{u}")))
+            .map(|p| p.1)
     };
+    let labeled_serving = text(product, "serving_size").and_then(|s| label_size(&s));
+    let measure = explicit_unit("serving_quantity_unit")
+        .or_else(|| labeled_serving.map(|p| p.1))
+        .or_else(|| explicit_unit("product_quantity_unit"))
+        .or_else(|| {
+            text(product, "quantity")
+                .and_then(|s| label_size(&s))
+                .map(|p| p.1)
+        })
+        .unwrap_or(Measure::G);
     let only_north_america = product["countries_tags"]
         .as_array()
         .or_else(|| product["countries"].as_array())
@@ -145,12 +175,10 @@ pub fn draft(product: &Value, code: Option<String>, lang: Lang) -> FoodDraft {
         verified: false,
         prep: None,
         basis: Basis::Per100,
-        measure: if is_ml("serving_quantity_unit") || is_ml("product_quantity_unit") {
-            Measure::Ml
-        } else {
-            Measure::G
-        },
-        serving_size: num(product, "serving_quantity").filter(|x| *x > 0.0),
+        measure,
+        serving_size: num(product, "serving_quantity")
+            .filter(|x| *x > 0.0)
+            .or_else(|| labeled_serving.filter(|p| p.1 == measure).map(|p| p.0)),
         serving_label: text(product, "serving_size").filter(|s| !is_plain_amount(s)),
         density_g_per_ml: None,
         portions: vec![],

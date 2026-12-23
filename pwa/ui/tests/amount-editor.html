@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8"><title>Measured amount regression</title>
+<div id="test"></div><output id="result">running</output>
+<script type="module">
+// Run with npm run dev; open /macrolog/tests/amount-editor.html. Synthetic, no diary data.
+import { h, render } from 'preact';
+import { useState } from 'preact/hooks';
+import { applyLanguage } from '../src/strings/index';
+import { AmountFields } from '../src/components/AmountEditor';
+const root = document.querySelector('#test'), result = document.querySelector('#result');
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+const initial = { quantity: 1, unit: 'serving', portion_id: null };
+const food = { units: ['serving', 'ml', 'l'], serving_size: 500, serving_label: 'Bottle', measure: 'ml', portions: [] };
+let outgoing;
+function App() {
+  const [value, set] = useState(initial);
+  return h(AmountFields, { food, value, onChange: next => { outgoing = next; set(next); } });
+}
+async function mount() {
+  render(null, root); render(h(App), root); await tick();
+}
+function fire(selector, value, event) {
+  const control = root.querySelector(selector);
+  control.value = value; control.dispatchEvent(new Event(event, { bubbles: true }));
+}
+function check(expected, unit) {
+  if (outgoing.quantity !== expected || outgoing.unit !== unit ||
+    root.querySelector('input').value !== (expected === null ? '' : String(expected))) {
+    throw Error('Wrong quantity after changing unit: ' + JSON.stringify(outgoing));
+  }
+}
+try {
+  await applyLanguage('en'); await mount();
+  fire('input', '500', 'input'); await tick();
+  fire('select', 'ml', 'change'); await tick(); check(500, 'ml');
+  await mount();
+  fire('select', 'ml', 'change'); await tick(); check(null, 'ml');
+  fire('input', '50', 'input'); await tick(); check(50, 'ml');
+  result.textContent = 'PASS';
+} catch (error) {
+  result.textContent = 'FAIL: ' + error;
+  throw error;
+}
+</script>

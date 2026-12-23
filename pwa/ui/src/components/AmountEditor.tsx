@@ -1,5 +1,6 @@
 // Choosing how much of a food: a number, a unit the food can be measured in, common amounts, and
 // what it comes to while you type.
+import { useRef } from 'preact/hooks';
 import type { ComponentChildren, RefObject } from 'preact';
 import { api, type Amount, type Food, type Nutrients, type Unit } from '../api';
 import { useDebounced, useQuery } from '../data';
@@ -53,6 +54,7 @@ export function AmountFields(props: {
   onEnter?: () => void;
 }) {
   const { food, value } = props;
+  const typed = useRef<AmountDraft | null>(null);
   const options = unitOptions(food);
   return (
     <div class={props.big ? 'amount-fields big' : 'amount-fields'}>
@@ -60,7 +62,10 @@ export function AmountFields(props: {
         label={props.label ?? t.today.amount}
         quietLabel={props.quiet}
         value={value.quantity}
-        onChange={(quantity) => props.onChange({ ...value, quantity })}
+        onChange={(quantity) => {
+          typed.current = { ...value, quantity };
+          props.onChange(typed.current);
+        }}
         error={props.error}
         autofocus={props.autofocus}
         inputRef={props.inputRef}
@@ -73,9 +78,13 @@ export function AmountFields(props: {
         options={options}
         onChange={(key) => {
           const o = options.find((x) => x.value === key)!;
-          // From 250 g to slices nobody means 250 slices.
-          const quantity = counted(o.unit) !== counted(value.unit) ? (counted(o.unit) ? 1 : o.unit === 'g' || o.unit === 'ml' ? 100 : 1) : value.quantity;
-          props.onChange({ quantity, unit: o.unit, portion_id: o.portion_id });
+          // A typed number belongs to the user: 500 then ml must still be 500 ml.
+          // Untouched suggestions don't silently become a new guessed amount.
+          const explicit = typed.current !== null && typed.current.quantity === value.quantity && keyOf(typed.current) === keyOf(value);
+          const quantity = explicit || counted(o.unit) === counted(value.unit) ? value.quantity : null;
+          const next = { quantity, unit: o.unit, portion_id: o.portion_id };
+          typed.current = explicit ? next : null;
+          props.onChange(next);
         }}
       />
     </div>

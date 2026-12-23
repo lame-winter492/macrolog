@@ -66,6 +66,7 @@ function Form(props: { request: FoodFormRequest; onDirty: () => void; onDone: ()
     ...request.draft,
     carb_basis: isNew && request.draft.source === 'manual' && region === 'US' ? 'us' : request.draft.carb_basis,
   }));
+  const [pendingBasis, setPendingBasis] = useState<Basis | null>(null);
   const [sure, setSure] = useState<WarningCode[]>([]);
   const [tried, setTried] = useState(false);
   const [errors, setErrors] = useState<Record<string, ComponentChildren>>({});
@@ -102,11 +103,24 @@ function Form(props: { request: FoodFormRequest; onDirty: () => void; onDone: ()
   const computed = check?.energy?.computed_kcal;
 
   const basis: Basis = d.basis === 'serving' ? 'serving' : d.measure === 'ml' ? '100ml' : '100g';
+  const basisName = (v: Basis) => v === 'serving' ? f.perServing : v === '100ml' ? f.per100ml : f.per100g;
+  const changeBasis = (v: Basis, factor = 1) => {
+    const nutrients = Object.fromEntries(Object.entries(d.nutrients).map(([k, x]) => [k, x == null ? x : x * factor]));
+    set({ ...(v === 'serving' ? { basis: 'serving' as const } : { basis: 'per100' as const, measure: v === '100ml' ? 'ml' as const : 'g' as const }), nutrients });
+    setPendingBasis(null);
+    setSure([]);
+  };
+  // Only convert a serving with a known size in the same dimension. Never assume g == ml.
+  const scale = !pendingBasis || !d.serving_size ? null
+    : basis !== 'serving' && pendingBasis === 'serving' ? d.serving_size / 100
+    : basis === 'serving' && pendingBasis === (d.measure === 'ml' ? '100ml' : '100g') ? 100 / d.serving_size
+    : null;
   const useKj = unitPrefs().energy_unit === 'kj';
   const order = region === 'US' ? US : EU;
   const word = (k: NutrientKey) => (d.carb_basis === 'us' && t.nutrientUS[k]) || t.nutrient[k];
 
   const save = async () => {
+    if (pendingBasis) return;
     setTried(true);
     if (!d.name.trim()) setErrors({ 'food.name': t.error.field.required });
     if (!d.name.trim() || (n.kcal == null && n.kj == null) || open.some((w) => w.severity !== 'info')) {
@@ -202,8 +216,16 @@ function Form(props: { request: FoodFormRequest; onDirty: () => void; onDone: ()
               { value: '100ml', label: f.per100ml },
               { value: 'serving', label: f.perServing },
             ]}
-            onChange={(v: Basis) => set(v === 'serving' ? { basis: 'serving' } : { basis: 'per100', measure: v === '100ml' ? 'ml' : 'g' })}
+            onChange={(v: Basis) => { if (v === basis) setPendingBasis(null); else if (filled) setPendingBasis(v); else changeBasis(v); }}
           />
+          {pendingBasis && <div class="ask-line" role="group" aria-label={f.values}>
+            <p>{f.basisChange(basisName(basis), basisName(pendingBasis))}</p>
+            <div class="actions">
+              {scale !== null && <button class="btn" type="button" onClick={() => changeBasis(pendingBasis, scale)}>{f.convertLabel}</button>}
+              <button class="text-btn" type="button" onClick={() => changeBasis(pendingBasis)}>{f.relabelValues}</button>
+              <button class="text-btn" type="button" onClick={() => setPendingBasis(null)}>{t.common.cancel}</button>
+            </div>
+          </div>}
           <div class={d.basis === 'serving' ? 'serving-row with-unit' : 'serving-row'}>
             <NumberField
               label={t.profile.optional(f.servingSize)}
@@ -234,7 +256,7 @@ function Form(props: { request: FoodFormRequest; onDirty: () => void; onDone: ()
 
           <Reveal when={!isNew && (hidden.calories || hidden.macros)}>
             <fieldset class="label-rows">
-              <legend class="t-head">{f.label}</legend>
+              <legend class="t-head">{f.label} · {basisName(basis)}{d.basis === 'serving' && d.serving_size ? ` (${d.serving_size} ${d.measure})` : ''}</legend>
               {useKj && num('kj')}
               {num('kcal', { error: tried && n.kcal == null && n.kj == null ? warningText({ code: 'kcal_missing', severity: 'block', params: {} }) : undefined })}
               {energyAsk ? (
@@ -316,7 +338,7 @@ function Form(props: { request: FoodFormRequest; onDirty: () => void; onDone: ()
           <Check checked={d.verified} onChange={(verified) => set({ verified })} label={f.verified} />
         </div>
         <footer class="sheet-foot">
-          <button type="submit" class="btn primary wide" disabled={busy}>
+          <button type="submit" class="btn primary wide" disabled={busy || pendingBasis !== null}>
             {t.common.save}
           </button>
         </footer>

@@ -1157,3 +1157,80 @@ fn csv_is_for_german_excel() {
     let files = a.call("export_data", json!({ "format": "csv" }));
     assert!(files.to_string().contains("27.5"));
 }
+
+// Two different OFF responses must resolve the same drink and retain the per-100 basis.
+// Label reference: https://www.orangina.de/orangina-original (DE original, not Zero/Rouge).
+// The barcode and serving metadata here are synthetic; never rely on this as a product identifier.
+#[test]
+fn drink_from_lookup_or_search_scales_once_in_preview_diary_and_recipe() {
+    let product = json!({
+        "code": "4006381333931", "product_name": "Orangina Original test fixture",
+        "quantity": "0,5 L", "serving_size": "20 cl",
+        "nutriments": { "energy-kcal_100g": 43.0, "energy-kcal_serving": 86.0,
+            "energy-kj_100g": 183.0, "carbohydrates_100g": 10.1 }
+    });
+    let mut a = app();
+    let scanned = scan(&mut a, product.clone())["draft"].clone();
+    let body = json!({"hits": [product]}).to_string();
+    let (_, results) = a.online("search_online", json!({"query":"Orangina"}), 200, &body);
+    assert_eq!(results["items"][0]["draft"], scanned);
+    assert_eq!(scanned["basis"], "per100");
+    assert_eq!(scanned["measure"], "ml");
+    same(&scanned["serving_size"], 200.0);
+    same(&scanned["nutrients"]["kcal"], 43.0);
+    let f = a.call("save_food", json!({"food":scanned,"confirm":ALL_FOOD}));
+    let fid = id(&f);
+    let amount = |q: f64, u: &str| json!({"quantity":q, "unit":u, "portion_id":null});
+    for (q, u, expected) in [
+        (50.0, "ml", 21.5),
+        (500.0, "ml", 215.0),
+        (0.5, "l", 215.0),
+        (2.5, "serving", 215.0),
+    ] {
+        let v = a.call("preview_entry", json!({"food_id":fid,"amount":amount(q,u)}));
+        same(&v["nutrients"]["kcal"], expected);
+    }
+    let parts = json!([{"food_id":fid,"amount":amount(500.0,"ml")}]);
+    let e = a.call(
+        "log_entries",
+        json!({"date":TODAY, "meal_id":1, "items":parts}),
+    );
+    same(&e[0]["nutrients"]["kcal"], 215.0);
+    same(&a.day(TODAY)["totals"]["kcal"]["value"], 215.0);
+    let recipe = json!({"food_id":null,"name":"Two drink portions","cooked_weight_g":null,
+        "servings":2,"ingredients":parts});
+    let v = a.call("save_recipe", json!({"recipe":recipe}));
+    same(&v["total"]["kcal"], 215.0);
+    same(&v["per_serving"]["kcal"], 107.5);
+    assert!(a
+        .try_call(
+            "preview_entry",
+            json!({"food_id":fid,"amount":grams(500.0)})
+        )
+        .is_err());
+    // Changing the definition later does not rewrite a historical entry.
+    let mut edited = scanned;
+    edited["id"] = json!(fid);
+    edited["nutrients"]["kcal"] = json!(44.0);
+    a.call("save_food", json!({"food":edited,"confirm":ALL_FOOD}));
+    same(&a.day(TODAY)["totals"]["kcal"]["value"], 215.0);
+}
+
+#[test]
+fn product_package_is_not_a_serving_or_a_density() {
+    use macrolog_domain::{
+        model::{Lang, Measure},
+        off,
+    };
+    let label = |p: Value| off::draft(&p, None, Lang::De);
+    let f = label(json!({"quantity":"0.5 L"}));
+    assert_eq!(f.measure, Measure::Ml);
+    assert_eq!(f.serving_size, None);
+    assert_eq!(f.density_g_per_ml, None);
+    let f = label(json!({"quantity":"6 x 250 ml", "serving_size":"50 g"}));
+    assert_eq!(f.measure, Measure::G);
+    assert_eq!(f.serving_size, Some(50.0));
+    // When OFF provides both, serving_quantity is normalized already.
+    let f = label(json!({"serving_size":"20 cl", "serving_quantity":"200"}));
+    assert_eq!(f.serving_size, Some(200.0));
+}
