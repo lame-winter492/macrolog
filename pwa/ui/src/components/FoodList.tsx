@@ -97,18 +97,20 @@ const TABLE_STEP = 8;
 export function useOwnFoods(query: string, filter: FoodFilter = 'all') {
   const [limit, setLimit] = useState(OWN_STEP);
   useEffect(() => setLimit(OWN_STEP), [query, filter]);
-  const q = useQuery(`foods:${filter}:${limit}:${query}`, () => api.searchFoods({ query, filter, limit }));
+  const key = `foods:${filter}:${limit}:${query}`;
+  const q = useQuery(key, () => api.searchFoods({ query, filter, limit }));
   const more = q.data && q.data.total > q.data.items.length && limit < 200 ? () => setLimit((n) => Math.min(200, n + 60)) : undefined;
-  return { ...q, more };
+  return { ...q, more, current: q.key === key };
 }
 
 /** The "Food table" group. It answers on its own, so it never holds up the group above it. */
-export function TableGroup(props: { query: string; render: (h: TableHit) => ComponentChildren }) {
+export function TableGroup(props: { query: string; empty?: string; render: (h: TableHit) => ComponentChildren }) {
   const query = useDebounced(props.query.trim(), 120);
   const [limit, setLimit] = useState(TABLE_STEP);
   useEffect(() => setLimit(TABLE_STEP), [query]);
-  const q = useQuery(query ? `table:${limit}:${query}` : null, () => api.searchTable({ query, limit }));
-  if (!query) return null;
+  const key = query ? `table:${limit}:${query}` : null;
+  const q = useQuery(key, () => api.searchTable({ query, limit }));
+  if (!query || query !== props.query.trim() || q.key !== key) return null;
   const hits = q.data?.items ?? [];
   if (q.error)
     return (
@@ -127,7 +129,7 @@ export function TableGroup(props: { query: string; render: (h: TableHit) => Comp
         {t.add.tableLoading}
       </p>
     ) : null;
-  if (!hits.length) return null;
+  if (!hits.length) return props.empty ? <p class="group-note ink-3" role="status">{props.empty}</p> : null;
   return (
     <section class="group">
       <h3 class="group-head">{t.add.table}</h3>

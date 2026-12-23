@@ -6,7 +6,7 @@ import { copyEntries, fail, log, logSavedMeal } from '../actions';
 import { aiPreferences } from '../ai/preferences';
 import { api, type Day, type DiaryDate, type Entry, type Food, type LogItem, type ParsedItem, type SavedMeal, type Suggestions } from '../api';
 import { AmountChips, AmountFields, Worth, asAmount, startAmount, usePreview, type AmountDraft } from '../components/AmountEditor';
-import { EnergyField, NumberField, Select, TextField } from '../components/Fields';
+import { EnergyField, NumberField, Segments, Select, TextField } from '../components/Fields';
 import { FoodRow, Row, TableGroup, arrowThrough, useOwnFoods } from '../components/FoodList';
 import { Kcal, energyFig, useHidden } from '../components/figures';
 import { Icon } from '../components/Icon';
@@ -48,6 +48,7 @@ function Panel(props: { onClose: () => void }) {
   const [meal, setMeal] = useState<number | null>(request?.meal_id ?? null);
   const [text, setText] = useState('');
   const [added, setAdded] = useState(0);
+  const [shelf, setShelf] = useState<'foods' | 'recipes'>('foods');
   const field = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const meal_id = meal ?? day?.suggested_meal_id ?? 0;
@@ -121,7 +122,11 @@ function Panel(props: { onClose: () => void }) {
       </SheetHead>
       <div class={`sheet-body add step-${step.kind}`} ref={body} onKeyDown={arrowThrough}>
         {step.kind === 'search' && (
-          <SearchStep
+          <>
+          <Segments class="entry-shelves" quietLabel label={t.add.shelfLabel} value={shelf}
+            options={[{ value: 'foods', label: t.add.foodShelf }, { value: 'recipes', label: t.add.recipeShelf }]}
+            onChange={(v: 'foods' | 'recipes') => { setShelf(v); setText(''); if (body.current) body.current.scrollTop = 0; }} />
+          {shelf === 'recipes' ? <RecipeShelf onOpen={open} onLog={add} /> : <SearchStep
             text={text}
             setText={setText}
             field={field}
@@ -133,7 +138,8 @@ function Panel(props: { onClose: () => void }) {
             onMeal={async (m) => count(await logSavedMeal(m, date, meal_id))}
             onCopy={async (ids) => count(await copyEntries(ids, date, meal_id))}
             onFocus={toSearch}
-          />
+          />}
+          </>
         )}
         {step.kind === 'amount' && (
           <AmountStep
@@ -168,6 +174,30 @@ function Panel(props: { onClose: () => void }) {
 const footWords = (day: Day) => (day.target ? figureWords(day) : null);
 
 // ---- searching ----
+
+function RecipeShelf(props: { onOpen: (food: Food) => void; onLog: (items: LogItem[]) => Promise<boolean> }) {
+  const [text, setText] = useState('');
+  const query = useDebounced(text.trim(), 60);
+  const own = useOwnFoods(query, 'recipes');
+  const aiEnabled = aiPreferences.use().enabled;
+  return (
+    <section class="recipe-shelf">
+      <TextField search quietLabel class="add-search" label={t.add.recipeSearch} placeholder={t.add.recipeSearch}
+        value={text} onChange={setText} />
+      <button class="btn primary wide recipe-create" type="button" onClick={() => recipeForm.set({ food_id: null, diary: true, name: text.trim(), onSaved: props.onOpen })}>
+        <Icon name="plus" size={20} />{t.add.createRecipe}
+      </button>
+      {aiEnabled && <ul class="action-list ai-entry"><AiRecipeAction text={text} onSaved={props.onOpen} onLog={props.onLog} /></ul>}
+      <h3 class="group-head">{t.add.savedRecipes}</h3>
+      {own.error ? <p role="status">{t.add.recipeError}</p> : own.data ? (
+        own.data.items.length ? <>
+          <ul class="food-list">{own.data.items.map((f) => <FoodRow key={f.id} food={f} onOpen={() => props.onOpen(f)} />)}</ul>
+          {own.more && <button class="more-btn text-btn" type="button" onClick={own.more}>{t.add.more}</button>}
+        </> : <p class="group-note">{query ? t.add.noMatch(query) : t.add.recipeEmpty}</p>
+      ) : <Loading slow={own.slow} />}
+    </section>
+  );
+}
 
 function SearchStep(props: {
   text: string;
@@ -229,15 +259,13 @@ function SearchStep(props: {
           e.preventDefault();
           go.click();
         }}
-        end={
-          <button type="button" class="ib" aria-label={t.add.scan} title={t.add.scan} onClick={() => props.onStep({ kind: 'scan' })}>
-            <Icon name="barcode.viewfinder" size={20} />
-          </button>
-        }
       />
-      {aiEnabled && <ul class="action-list ai-entry"><AiRecipeAction text={text} onSaved={onOpen} onLog={onAdd} /></ul>}
+      <div class="entry-shortcuts">
+        <button type="button" onClick={() => props.onStep({ kind: 'scan' })}><Icon name="barcode.viewfinder" size={22} />{t.add.scan}</button>
+        <button type="button" onClick={() => props.onStep({ kind: 'quick', name })}><Icon name="pencil" size={21} />{t.add.quickShortcut}</button>
+      </div>
       {!query ? (
-        currentSuggestions ? <Suggested {...props} suggestions={currentSuggestions} render={render} />
+        currentSuggestions ? <Suggested {...props} suggestions={currentSuggestions} render={render} onExample={setText} />
           : waitingSuggestions ? <div class="food-suggestions-pending"><Loading slow={suggestions.slow} /></div> : null
       ) : confirm ? (
         <ConfirmList
@@ -272,23 +300,12 @@ function SearchStep(props: {
       )}
       <ul class="action-list">
         <li>
-          <button type="button" class="action-row" onClick={() => props.onStep({ kind: 'quick', name })}>
-            <Icon name="plus" size={14} />
-            {t.add.quick}
-          </button>
-        </li>
-        <li>
           <button type="button" class="action-row" onClick={() => foodForm.set({ draft: emptyDraft({ name }), onSaved: onOpen })}>
             <Icon name="plus" size={14} />
             {name ? t.add.newFoodNamed(name) : t.add.newFood}
           </button>
         </li>
-        <li>
-          <button type="button" class="action-row" onClick={() => recipeForm.set({ food_id: null, name, onSaved: onOpen })}>
-            <Icon name="plus" size={14} />
-            {t.add.newRecipe}
-          </button>
-        </li>
+        {aiEnabled && <AiRecipeAction text={text} onSaved={onOpen} onLog={onAdd} />}
         {!confirm && <OnlineGroup query={query} onFood={onOpen} />}
       </ul>
     </>
@@ -301,6 +318,7 @@ let lastTab: Tab = 'recent';
 function Suggested(props: {
   date: DiaryDate;
   suggestions: Suggestions;
+  onExample: (q: string) => void;
   render: (f: Food) => ComponentChildren;
   onMeal: (m: SavedMeal) => Promise<unknown>;
   onCopy: (ids: number[]) => Promise<unknown>;
@@ -326,6 +344,13 @@ function Suggested(props: {
           </li>
         </ul>
       )}
+      {!last && !s.recent.length && !s.frequent.length && !s.favourites.length && !s.saved_meals.length ? (
+        <section class="entry-starters">
+          <h3 class="group-head">{t.add.startTitle}</h3>
+          <p>{t.add.startHint}</p>
+          <div>{t.add.examples.map((word) => <button type="button" onClick={() => props.onExample(word)} key={word}>{word}</button>)}</div>
+        </section>
+      ) : <>
       <Tabs
         label={t.add.tabsLabel}
         value={tab}
@@ -349,6 +374,7 @@ function Suggested(props: {
           : foods.map((f) => props.render(f))}
       </ul>
       {(tab === 'meals' ? !s.saved_meals.length : !foods.length) && <p class="group-note ink-3">{t.add.empty[tab]}</p>}
+      </>}
     </>
   );
 }

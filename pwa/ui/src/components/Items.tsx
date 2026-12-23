@@ -177,9 +177,9 @@ export function Items(props: {
             if (text.trim() === query) box.current?.querySelector<HTMLElement>('.item-search .food-row .open')?.click();
           }}
         />
-        {query && (
+        {query && text.trim() === query && (
           <div class="item-results">
-            {(own.data?.items.length ?? 0) > 0 && (
+            {own.current && (own.data?.items.length ?? 0) > 0 && (
               <section class="group">
                 <h3 class="group-head">{t.add.yours}</h3>
                 <ul class="food-list">
@@ -189,8 +189,7 @@ export function Items(props: {
                 </ul>
               </section>
             )}
-            <TableGroup query={query} render={(h) => <FoodRow key={h.food.id} food={h.food} matched={h.matched} onOpen={() => pick(h.food)} />} />
-            {own.data && !own.data.items.length && <p class="group-note ink-3">{t.add.noMatch(query)}</p>}
+            <TableGroup query={query} empty={own.current && own.data && !own.data.items.length ? t.foods.noMatch(query) : undefined} render={(h) => <FoodRow key={h.food.id} food={h.food} matched={h.matched} onOpen={() => pick(h.food)} />} />
           </div>
         )}
       </div>

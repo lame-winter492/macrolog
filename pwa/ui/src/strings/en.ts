@@ -223,6 +223,13 @@ export const en = {
   },
 
   add: {
+    shelfLabel: 'Entry type',
+    foodShelf: 'Foods', recipeShelf: 'Recipes', recipeSearch: 'Search your recipes',
+    createRecipe: 'Create recipe', savedRecipes: 'Your recipes',
+    recipeEmpty: 'Save the ingredients and servings once. Next time, just choose your portion.',
+    recipeError: 'Your recipes could not be loaded.',
+    quickShortcut: 'Log calories', startTitle: 'Your first entry', startHint: 'Find a food, then choose your amount. Try one:',
+    examples: ['Banana', 'Oats', 'Yogurt'],
     title: 'Add to',
     meal: 'Meal',
     search: 'Food or amount',
@@ -483,6 +490,10 @@ export const en = {
   },
 
   recipeForm: {
+    servingsHint: 'How many servings does the whole recipe make?',
+    weightToggle: 'Log the finished dish by weight',
+    saveOnly: 'Save only',
+    saveChoose: 'Save & choose portion',
     newTitle: 'New recipe',
     editTitle: 'Edit recipe',
     name: 'Name',
@@ -500,7 +511,7 @@ export const en = {
     missing: (nutrient: string, foods: string[]) => `${nutrient}: unknown for ${foods.join(', ')}`,
     move: (n: string) => `Move ${n}. Use the up and down arrow keys`,
     moved: (n: string, pos: number, of: number) => `${n}, ${pos} of ${of}`,
-    empty: 'Each ingredient weaves one band',
+    empty: 'Search for each ingredient and enter its amount for the whole recipe.',
     needOne: 'Add at least one ingredient',
     cycle: 'A recipe can’t contain itself',
     deletedIngredient: 'deleted from your foods',

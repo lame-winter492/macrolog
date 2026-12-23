@@ -24,6 +24,8 @@ export interface FoodFormRequest {
 }
 export const foodForm = store<FoodFormRequest | null>(null);
 export interface RecipeRequest {
+  /** Opened from a diary meal, where saving can continue straight to the amount picker. */
+  diary?: boolean;
   food_id: number | null;
   name?: string;
   /** Opens the optional AI ingredient review with this text, without sending it. */

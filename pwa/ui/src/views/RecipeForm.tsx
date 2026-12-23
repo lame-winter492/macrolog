@@ -79,9 +79,10 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
   const sum = useSum(draft).data;
   const complete = draft.ingredients.length === items.length;
 
-  const save = async () => {
+  const save = async (choose = true) => {
+    if (busy) return;
     setTried(true);
-    if (!draft.name || !items.length || !complete || !servings) {
+    if (!draft.name || !items.length || !complete || !servings || servings < 0.1 || servings > 1000 || form.current?.querySelector('[aria-invalid="true"]')) {
       requestAnimationFrame(() => focusInvalid(form.current));
       return;
     }
@@ -91,7 +92,7 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
       changed();
       toast(t.foodForm.saved(saved.food.name));
       props.onDone();
-      request.onSaved?.(saved.food);
+      if (choose) request.onSaved?.(saved.food);
     } catch (e) {
       const err = asApiError(e);
       // The only thing about a filled-in recipe the engine refuses: containing itself.
@@ -147,6 +148,7 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
           <div class="sheet-body recipe-form">
             <div class="stack">
               <TextField label={r.name} value={name} onChange={edit(setName)} autofocus={!name} error={tried && !draft.name && t.error.field.required} />
+              <NumberField label={r.servings} hint={r.servingsHint} value={servings} onChange={edit(setServings)} decimals={1} min={0.1} max={1000} error={tried && !servings && t.error.field.required} />
               <fieldset>
                 <legend class="t-head">{r.ingredients}</legend>
                 {ai.enabled && <button type="button" class="btn ai-recipe-button" onClick={() => setExtracting(true)}>{aiWords().action}</button>}
@@ -160,16 +162,17 @@ function Form(props: { request: RecipeRequest; onDirty: () => void; onDone: () =
                   error={cycle ? r.cycle : tried && !items.length && r.needOne}
                 />
               </fieldset>
-              <div class="two">
+              <details class="entry-weight" open={request.food_id !== null && cooked !== null || undefined}>
+                <summary>{r.weightToggle}</summary>
                 <NumberField label={t.profile.optional(r.cooked)} hint={r.cookedHint} unit="g" grouped value={cooked} onChange={edit(setCooked)} />
-                <NumberField label={r.servings} value={servings} onChange={edit(setServings)} decimals={1} min={0.1} max={1000} error={tried && !servings && t.error.field.required} />
-              </div>
+              </details>
             </div>
-            <Result sum={items.length ? sum : undefined} cooked={cooked} />
+            {items.length > 0 && <Result sum={sum} cooked={cooked} />}
           </div>
-          <footer class="sheet-foot">
+          <footer class="sheet-foot recipe-save">
+            {request.diary && <button type="button" class="btn" disabled={busy} onClick={() => void save(false)}>{r.saveOnly}</button>}
             <button type="submit" class="btn primary wide" disabled={busy}>
-              {t.common.save}
+              {request.diary ? r.saveChoose : t.common.save}
             </button>
           </footer>
         </form>

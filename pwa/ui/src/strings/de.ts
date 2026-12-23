@@ -216,6 +216,13 @@ export const de: Strings = {
   },
 
   add: {
+    shelfLabel: 'Art des Eintrags',
+    foodShelf: 'Lebensmittel', recipeShelf: 'Rezepte', recipeSearch: 'Eigene Rezepte suchen',
+    createRecipe: 'Rezept erstellen', savedRecipes: 'Deine Rezepte',
+    recipeEmpty: 'Speichere Zutaten und Portionen einmal. Beim nächsten Essen wählst du nur noch deine Portion.',
+    recipeError: 'Deine Rezepte konnten nicht geladen werden.',
+    quickShortcut: 'Kalorien eintragen', startTitle: 'Dein erster Eintrag', startHint: 'Suche ein Lebensmittel und wähle deine Menge. Zum Ausprobieren:',
+    examples: ['Banane', 'Haferflocken', 'Joghurt'],
     title: 'Eintragen:',
     meal: 'Mahlzeit',
     search: 'Lebensmittel oder Menge',
@@ -474,6 +481,10 @@ export const de: Strings = {
   },
 
   recipeForm: {
+    servingsHint: 'Wie viele Portionen ergibt das ganze Rezept?',
+    weightToggle: 'Fertiges Gericht nach Gramm eintragen',
+    saveOnly: 'Nur speichern',
+    saveChoose: 'Speichern & Portion wählen',
     newTitle: 'Neues Rezept',
     editTitle: 'Rezept bearbeiten',
     name: 'Name',
@@ -491,7 +502,7 @@ export const de: Strings = {
     missing: (nutrient, foods) => `${nutrient}: unbekannt bei ${foods.join(', ')}`,
     move: (n) => `${n} verschieben, mit den Pfeiltasten hoch und runter`,
     moved: (n, pos, of) => `${n}, ${pos} von ${of}`,
-    empty: 'Jede Zutat webt ein Band',
+    empty: 'Suche die Zutaten und gib jeweils die Menge für das ganze Rezept ein.',
     needOne: 'Füge mindestens eine Zutat hinzu',
     cycle: 'Ein Rezept kann sich nicht selbst enthalten',
     deletedIngredient: 'bei deinen Lebensmitteln gelöscht',

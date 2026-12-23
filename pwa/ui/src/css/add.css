@@ -127,3 +127,26 @@
 .btn.file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .box.camera { flex: 1 1 160px; }
 .scan-answer .code { font-size: 0.8125rem; line-height: 1.125rem; word-break: break-all; }
+
+/* Journal entry: choose what to log before choosing how much to log. */
+.entry-shelves { margin: 0 0 12px; }
+.entry-shelves .segments { background: var(--raised); padding: 3px; border-radius: 12px; box-shadow: none; }
+.entry-shelves .segments label { flex: 1 1 50%; }
+.entry-shelves .segments label span { min-height: 44px; border: 0; border-radius: 9px; }
+.entry-shelves .segments input:checked + span { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px var(--rule-field); }
+.entry-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 16px; }
+.entry-shortcuts button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 8px; border: 1px solid var(--rule-field); border-radius: 12px; color: var(--ink); font-size: .875rem; font-weight: 550; line-height: 1.2; }
+.entry-shortcuts button:hover, .entry-starters button:hover { background: var(--raised); }
+.entry-shortcuts .icon { flex: none; color: var(--ink-2); }
+.entry-starters { padding-block: 4px 8px; }
+.entry-starters .group-head, .recipe-shelf .group-head { color: var(--ink); font-size: 1rem; font-weight: 600; }
+.entry-starters p { margin: 10px 0 6px; color: var(--ink-2); font-size: .875rem; line-height: 1.5; }
+.entry-starters > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.entry-starters button { min-height: 44px; padding: 6px 12px; border-radius: 9px; border: 1px solid var(--rule-field); font-size: .875rem; }
+.recipe-shelf .group-head { margin-top: 20px; }
+.recipe-shelf .recipe-create { min-height: 46px; }
+.entry-weight summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-size: .9375rem; color: var(--ink-2); }
+.recipe-save { display: flex; gap: 8px; }
+.recipe-save .btn { min-height: 46px; }
+.recipe-save .btn:not(.primary) { flex-shrink: 0; }
+.add .food-row > .ib { background: var(--raised); border-radius: 12px; }
