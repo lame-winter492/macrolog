@@ -84,20 +84,42 @@ const Legend = ({ partial = true }: { partial?: boolean }) => (
   </ul>
 );
 
-function IntakeBar({ kcal, target, domain, partial = false, future = false }: {
-  kcal?: number | null; target?: number | null; domain: number; partial?: boolean; future?: boolean;
+/** At phone size a full-width target rule looks like a second bar. Put the
+ * reference beside the track, only when there is a completed intake to compare. */
+function MonthBar({ row, domain, future }: { row?: DayRow; domain: number; future: boolean }) {
+  const kcal = row?.kcal;
+  const goal = row?.target_kcal;
+  const partial = row != null && leftOut(row);
+  const height = (value: number) => `${100 * Math.max(0, Math.min(1, value / domain))}%`;
+  const hasIntake = kcal != null && !future;
+  const hasGoal = goal != null && goal > 0;
+  return <span class={`month-meter${future ? ' future' : ''}${partial ? ' partial' : ''}`} aria-hidden="true">
+    <span class="month-track">
+      {hasIntake && (kcal > 0
+        ? <span class="month-fill" style={{ height: height(kcal) }}>
+            {hasGoal && kcal > goal && <span class="month-over" style={{ height: `${(kcal - goal) / kcal * 100}%` }} />}
+          </span>
+        : kcal === 0 && energyFig(0) && <span class="month-zero">0</span>)}
+    </span>
+    {hasIntake && kcal > 0 && hasGoal && row?.counted && <i class="month-target" style={{ bottom: height(goal) }} />}
+  </span>;
+}
+
+// The larger week/year plots retain their original target rules.
+function IntakeBar({ kcal, target, domain }: {
+  kcal?: number | null; target?: number | null; domain: number;
 }) {
   const ratio = (value: number) => Math.min(1, Math.max(0, value / domain));
   const total = kcal == null ? 0 : ratio(kcal);
-  const goal = future || target == null || target <= 0 ? null : ratio(target);
+  const goal = target == null || target <= 0 ? null : ratio(target);
   const inside = goal === null ? total : Math.min(total, goal);
   return (
-    <span class={`intake-bar${future ? ' future' : ''}${partial ? ' partial' : ''}`} aria-hidden="true">
+    <span class="intake-bar" aria-hidden="true">
       <i class="intake-fill" style={{ height: `${inside * 100}%` }} />
       {goal !== null && total > goal && <i class="intake-excess" style={{
         bottom: `${goal * 100}%`, height: `${(total - goal) * 100}%`,
       }} />}
-      {!future && goal !== null && <i class="intake-goal" style={{ bottom: `${Math.min(99, goal * 100)}%` }} />}
+      {goal !== null && <i class="intake-goal" style={{ bottom: `${Math.min(99, goal * 100)}%` }} />}
     </span>
   );
 }
@@ -162,7 +184,7 @@ function Month() {
                 aria-current={d === today ? 'date' : undefined}
               >
                 <span class="t-tiny">{dayNumber(d)}</span>
-                <IntakeBar kcal={r?.kcal} target={r?.target_kcal} domain={domain} partial={r ? leftOut(r) : false} future={future} />
+                <MonthBar row={r} domain={domain} future={future} />
                 {r && !future && <DayTip r={r} />}
               </a>
             );

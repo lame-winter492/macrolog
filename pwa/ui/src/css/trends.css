@@ -25,13 +25,20 @@
 .day-cell.today > span:first-child { color: var(--action-ink); background: var(--action); border-radius: 50%; font-weight: 600; }
 .day-cell:hover { background: var(--hover); }
 .day-cell:active { transform: scale(.95); }
+.month-meter { position: relative; display: block; width: 60%; max-width: 24px; height: 42px; }
+.month-track { position: absolute; inset: 0; overflow: hidden; border-radius: 5px; background: var(--raised); }
+.month-meter.future .month-track { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
+.month-fill { position: absolute; inset: auto 0 0; overflow: hidden; background: var(--dial-fill); border-radius: 4px 4px 0 0; opacity: .86; }
+.month-meter.partial .month-fill { opacity: .42; }
+.month-over { position: absolute; inset: 0 0 auto; background: var(--dial-over); }
+.month-target { position: absolute; left: calc(100% + 1px); width: 3px; height: 3px; border-radius: 50%; background: var(--ink-3); transform: translateY(50%); }
+.month-zero { position: absolute; inset: 0; display: grid; place-items: center; font-size: .625rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.month-grid + .legend-row .target-key { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
 .intake-bar { position: relative; display: block; width: 70%; max-width: 28px; height: 44px; background: var(--raised); border-radius: 6px; overflow: hidden; }
-.intake-bar.future { background: transparent; }
 .intake-bar i { position: absolute; inset: auto 0 0; }
 .intake-fill { background: var(--dial-fill); border-radius: 5px 5px 0 0; opacity: .84; transition: height var(--weave) var(--ease); }
 .intake-excess { background: var(--dial-over); border-radius: 5px 5px 0 0; transition: height var(--weave) var(--ease), bottom var(--weave) var(--ease); }
 .intake-goal { height: 1px; background: var(--ink-2); opacity: .9; z-index: 1; }
-.intake-bar.partial :is(.intake-fill, .intake-excess) { opacity: .4; }
 .intake-key { width: 12px; height: 10px; border-radius: 3px; flex: none; }
 .intake-key.target-key { height: 1px; background: var(--ink-2); }
 .intake-key.over-key { background: var(--dial-over); }
@@ -53,7 +60,7 @@
   .intake-summary { padding: 16px; }
   .calendar-cloth { padding: 8px; gap: 3px; }
   .day-cell { min-height: 67px; gap: 3px; padding: 3px 1px; }
-  .day-cell .intake-bar { height: 34px; }
+  .month-meter { height: 32px; }
   .week-table { font-size: .8125rem; }
   .week-table :is(th, td) + * { padding-left: 8px; }
   .week-table thead th { white-space: normal; }
