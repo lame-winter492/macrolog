@@ -219,6 +219,7 @@ export function startCamera(
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) throw new Error('Canvas unavailable');
       const reader = new z.BrowserMultiFormatReader();
+      const thorough = new z.BrowserMultiFormatReader(new Map([[z.DecodeHintType.TRY_HARDER, true]]));
       const probe = retailProbeReader(z);
       let batch = 0;
 
@@ -245,7 +246,7 @@ export function startCamera(
             // One decode per new video frame. Keep normal full-image scans for
             // QR/custom codes, interleaved with inexpensive tilted retail probes.
             const regular = attempts++ % 3 === 0;
-            const result = regular ? reader.decodeFromCanvas(canvas) : probe(canvas, batch++ % probes.length);
+            const result = regular ? (wider ? thorough : reader).decodeFromCanvas(canvas) : probe(canvas, batch++ % probes.length);
             const code = result.getText().trim();
             if (code) {
               stop();
